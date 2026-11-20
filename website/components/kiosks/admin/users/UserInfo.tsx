@@ -149,6 +149,7 @@ export default function UserInfo({
                         ? "No active certifications"
                         : "Certifications"
                 }
+                showOnHover={true}
             />
             {endContent}
         </div>
