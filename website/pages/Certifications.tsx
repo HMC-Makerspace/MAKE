@@ -388,6 +388,8 @@ export default function CertificationsPage() {
                                                     </div>
                                                     <div className="whitespace-nowrap">
                                                         {activeValidTime}
+                                                        {" "}/{" "}
+                                                        {relativeTimestampToString(activeCert.timestamp_expires - activeCert.timestamp_granted)}
                                                     </div>
                                                 </>
                                             ) : (
