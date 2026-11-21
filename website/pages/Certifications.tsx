@@ -293,6 +293,9 @@ export default function CertificationsPage() {
                         )}
                     >
                         {cert?.name ?? ""}
+                        <div className="absolute right-0 mx-5 italic text-2xl">
+                            (Lasts for{cert?.seconds_valid_for ? " " + relativeTimestampToString(cert.seconds_valid_for).split(", ")[0] : "ever"})
+                        </div>
                         {!self ? (
                             <div className="text-center w-full">
                                 Please login to view certifications and take
@@ -388,8 +391,6 @@ export default function CertificationsPage() {
                                                     </div>
                                                     <div className="whitespace-nowrap">
                                                         {activeValidTime}
-                                                        {" "}/{" "}
-                                                        {relativeTimestampToString(activeCert.timestamp_expires - activeCert.timestamp_granted)}
                                                     </div>
                                                 </>
                                             ) : (
