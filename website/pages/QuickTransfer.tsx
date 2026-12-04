@@ -85,9 +85,11 @@ export default function QuickTransferPage() {
         refetch,
     } = useQuery<TUser>({
         queryKey: ["user", "by", "id", collegeID],
-        refetchOnWindowFocus: false,
+        refetchOnWindowFocus: true,
+        refetchOnMount: true,
         enabled: !!collegeID,
         retry: false,
+        gcTime: 0,
     });
     const {
         data: files,
@@ -96,9 +98,11 @@ export default function QuickTransferPage() {
     } = useQuery<TFile[]>({
         queryKey: ["file", "by", "user", "id", collegeID],
         queryFn: () => getFiles({ college_id: collegeID }),
-        refetchOnWindowFocus: false,
+        refetchOnWindowFocus: true,
+        refetchOnMount: true,
         enabled: !!collegeID && !!user,
         retry: false,
+        gcTime: 0,
     });
     const {
         data: scopes,
@@ -106,7 +110,8 @@ export default function QuickTransferPage() {
         isError: scopesError,
     } = useQuery<API_SCOPE[]>({
         queryKey: ["user", "self", "scopes"],
-        refetchOnWindowFocus: false,
+        refetchOnWindowFocus: true,
+        refetchOnMount: true,
         retry: false,
     });
     const {
@@ -115,7 +120,8 @@ export default function QuickTransferPage() {
         isError: selfError,
     } = useQuery<TUser>({
         queryKey: ["user", "self"],
-        refetchOnWindowFocus: false,
+        refetchOnWindowFocus: true,
+        refetchOnMount: true,
         retry: false,
     });
 
@@ -268,6 +274,7 @@ export default function QuickTransferPage() {
                             e.preventDefault();
                             const data = new FormData(e.currentTarget);
                             const newID = data.get("college_id") as string;
+                            if (!newID) return;
                             await updateID(newID);
                         }}
                         className="mr-auto flex-1"
@@ -302,6 +309,7 @@ export default function QuickTransferPage() {
                                     (self?.college_id !== undefined
                                         ? self?.college_id
                                         : undefined);
+                                if (!value) return;
                                 await updateID(value);
                             }}
                         />

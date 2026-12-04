@@ -109,6 +109,7 @@ export default function CheckoutSidebar({
         refetchOnWindowFocus: false,
         enabled: !!collegeID,
         retry: false,
+        gcTime: 0,
     });
     const initialTime = timestampToTime(activeSchedule.daily_close_time);
     const [range, setRange] = useState<RangeValue<ZonedDateTime> | null>({

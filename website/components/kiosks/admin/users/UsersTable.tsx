@@ -84,6 +84,7 @@ export default function UsersTable({
         queryKey: ["user"],
         refetchOnMount: true,
         enabled: !propUsers,
+        gcTime: 0,
     });
     const users = propUsers || queryUsers;
     const columns = [...baseColumns, ...extraColumns];
