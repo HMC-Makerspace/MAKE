@@ -10,7 +10,7 @@ const storage = multer.diskStorage({
     // Set the filename for the file uploads to be unique
     filename: function (req, file, cb) {
         const uniquePrefix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-        cb(null, uniquePrefix + "-" + file.originalname);
+        cb(null, (uniquePrefix + "-" + file.originalname).slice(0, 200));
     },
 });
 
