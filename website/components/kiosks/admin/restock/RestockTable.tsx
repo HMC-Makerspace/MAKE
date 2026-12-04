@@ -129,7 +129,7 @@ function ModifyRestockModal({
     return (
         <Modal
             isOpen={editIsOpen}
-            placement="top-center"
+            placement="bottom-center"
             onOpenChange={editOnOpenChange}
             className="flex flex-col justify-center"
         >
@@ -164,7 +164,7 @@ function PastStatusLogs({
         //modal holding restock logs content
         <Modal
             isOpen={logsIsOpen}
-            placement="top-center"
+            placement="bottom-center"
             onOpenChange={logsOnOpenChange}
             classNames={{
                 base: "w-full max-w-3xl overflow-auto",
@@ -223,7 +223,7 @@ function RestockUserSelect({
     return (
         <Modal
             isOpen={restockUserIsOpen}
-            placement="top-center"
+            placement="bottom-center"
             onOpenChange={restockUserOnOpenChange}
             size="3xl"
             scrollBehavior="inside"
