@@ -69,27 +69,6 @@ function InstanceRow({
                     "items-center relative -mt-1",
                 )}
             >
-                <Input
-                    type="text"
-                    label="Name"
-                    name="name"
-                    placeholder={`${machine.name} ${index + 1}`}
-                    value={instance.name}
-                    onValueChange={wrapEdit(index, "name")}
-                    isDisabled={!fullEdit}
-                    variant="underlined"
-                    color="primary"
-                    size="md"
-                    className="md:w-1/2 col-span-3 opacity-100"
-                    classNames={{
-                        input: clsx([
-                            fullEdit && "placeholder:text-default-500",
-                            fullEdit && "placeholder:italic",
-                            "text-default-700",
-                        ]),
-                    }}
-                />
-
                 <Select
                     items={MACHINE_STATUS_LABELS}
                     label="Status"
@@ -280,7 +259,6 @@ export default function EditStatusModal({
             if (!localInstances[i]) {
                 localInstances[i] = {
                     uuid: crypto.randomUUID(),
-                    name: "",
                     status: MACHINE_STATUS_TYPE.ONLINE,
                     reserved: machine.reservable ? false : undefined,
                 };
@@ -360,8 +338,7 @@ export default function EditStatusModal({
                                                 setLocalInstances([
                                                     ...localInstances,
                                                     {
-                                                        uuid: crypto.randomUUID(),
-                                                        name: "",
+                                                        uuid: `${machine.uuid}-instance-${localInstances.length}`,
                                                         status: MACHINE_STATUS_TYPE.ONLINE,
                                                         reserved:
                                                             machine.reservable

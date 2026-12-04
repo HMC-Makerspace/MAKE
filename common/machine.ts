@@ -58,8 +58,6 @@ export enum MACHINE_EDIT_LEVEL {
 /**
  * TMachineInstance - Information about a single instance of a machine in the space
  * @property uuid - A unique identifier for this instance
- * @property name - (optional) The name of this specific machine instance. If not set,
- *      defaults to the name of the machine and an indexing number, like "Machine 1"
  * @property status - The current status of the machine, as described by
  *      {@link MACHINE_STATUS_TYPE}
  * @property reserved - (optional) Whether the machine is currently available (not reserved),
@@ -68,7 +66,6 @@ export enum MACHINE_EDIT_LEVEL {
  */
 export type TMachineInstance = {
     uuid: InstanceUUID;
-    name?: string;
     status: MACHINE_STATUS_TYPE;
     reserved?: boolean;
     message?: string;

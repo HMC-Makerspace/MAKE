@@ -102,11 +102,6 @@ function StatusModal({
                         multiSelect={false}
                         isLoading={false}
                         customColumnComponents={{
-                            name: (instance) => (
-                                <span className="font-semibold text-foreground-300">
-                                    {instance.name}
-                                </span>
-                            ),
                             status: (instance) => (
                                 <Chip
                                     radius="md"

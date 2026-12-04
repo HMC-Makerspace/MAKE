@@ -14,7 +14,6 @@ import Joi from 'joi';
  */
 const MachineInstance = new mongoose.Schema<TMachineInstance>({
     uuid: { type: String, required: true },
-    name: { type: String, required: false },
     status: { type: Number, required: true },
     reserved: { type: Boolean, required: true },
     message: { type: String, required: false },
@@ -22,7 +21,6 @@ const MachineInstance = new mongoose.Schema<TMachineInstance>({
 
 export const MachineInstanceSchema = Joi.object<TMachineInstance>({
     uuid: Joi.string().required(),
-    name: Joi.string().optional().allow(""),
     status: Joi.number().required(),
     reserved: Joi.boolean().required(),
     message: Joi.string().optional()
