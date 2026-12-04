@@ -96,7 +96,7 @@ export default function StatisticsDisplay({
 
     return (
         <div className="flex flex-col max-h-full overflow-auto w-full">
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-4 p-6 pb-0">
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-4 p-0 sm:p-6 pb-0">
                 <div className="hidden sm:block" />
 
                 <h1 className="text-3xl font-bold text-foreground-900 mb-2 text-center sm:text-left">

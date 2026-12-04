@@ -492,7 +492,7 @@ function EditRoleModal({
                             />
                             <div
                                 id="role-bottom-buttons"
-                                className="flex flex-row justify-between w-full"
+                                className="flex flex-row justify-between w-full gap-2"
                             >
                                 <Button
                                     variant="shadow"

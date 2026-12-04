@@ -12,7 +12,7 @@ import { TCertification } from "common/certification.ts";
 import WorkshopCard from "../components/public/workshops/WorkshopCard.tsx";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useMediaQuery } from "../utils.tsx";
-import React from "react";
+import React, { useLayoutEffect } from "react";
 
 export default function WorkshopPage() {
     const [selected, setSelected] = useState<Key>("current-workshops");
@@ -63,7 +63,6 @@ export default function WorkshopPage() {
         }
         return filter;
     }, [workshops, selected]);
-    
 
     const scrollerRef = React.useRef<HTMLElement | null>(null);
 
@@ -75,9 +74,14 @@ export default function WorkshopPage() {
         getScrollElement: () => scrollerRef.current,
         estimateSize: () => 380,
         overscan: 4,
-        getItemKey: (index) => filteredWorkshops?.[index]?.uuid ?? index,
+        getItemKey: (index) =>
+            filteredWorkshops?.[index * columns]?.uuid ?? index,
         gap: 12,
     });
+
+    useLayoutEffect(() => {
+        workshopVirtualizer.measure();
+    }, [selected, columns]);
 
     return (
         <DefaultLayout className="p-8" pageHref="/workshops">
@@ -135,7 +139,7 @@ export default function WorkshopPage() {
 
                                     return (
                                         <div
-                                            key={virtualItem.index}
+                                            key={virtualItem.key}
                                             data-index={virtualItem.index}
                                             ref={
                                                 workshopVirtualizer.measureElement

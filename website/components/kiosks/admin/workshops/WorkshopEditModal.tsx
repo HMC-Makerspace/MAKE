@@ -363,13 +363,7 @@ export default function WorkshopEditModal({
             }
             setHasEdits(false);
         },
-        [
-            isNew,
-            workshop,
-            batchEdit,
-            currentAccessRoles,
-            currentViewRoles,
-        ],
+        [isNew, workshop, batchEdit, currentAccessRoles, currentViewRoles],
     );
 
     return (
@@ -380,10 +374,16 @@ export default function WorkshopEditModal({
                 onOpenChange={onOpenChange}
                 className="flex flex-col justify-center align-center"
                 size="2xl"
+                classNames={{
+                    base: "max-h-[90dvh]",
+                    header: "shrink-0",
+                    body: "overflow-y-auto",
+                    footer: "shrink-0",
+                }}
             >
                 <ModalContent>
                     <ModalHeader>
-                        <h1 className="text-2xl font-bold">
+                        <h1 className="sm:text-2xl font-bold">
                             {batchEdit
                                 ? "Batch Create Workshop"
                                 : "Create/Edit Workshop"}
@@ -622,7 +622,8 @@ export default function WorkshopEditModal({
                                             color="primary"
                                             className="w-full "
                                             classNames={{
-                                                inputWrapper: "overflow-hidden relative pr-8",
+                                                inputWrapper:
+                                                    "overflow-hidden relative pr-8",
                                                 innerWrapper:
                                                     "overflow-x-auto overflow-y-hidden",
                                                 segment: clsx([
@@ -635,7 +636,8 @@ export default function WorkshopEditModal({
                                                     "data-[editable=true]:focus:text-default-700",
                                                     "whitespace-nowrap shrink-0",
                                                 ]),
-                                                selectorButton: "absolute right-3",
+                                                selectorButton:
+                                                    "absolute right-3",
                                             }}
                                         />
                                         <div className="flex flex-col sm:flex-row gap-2">
@@ -720,7 +722,8 @@ export default function WorkshopEditModal({
                                             color="primary"
                                             className="w-full"
                                             classNames={{
-                                                inputWrapper: "overflow-hidden relative pr-8",
+                                                inputWrapper:
+                                                    "overflow-hidden relative pr-8",
                                                 innerWrapper:
                                                     "overflow-x-auto overflow-y-hidden",
                                                 segment: clsx([
@@ -733,7 +736,8 @@ export default function WorkshopEditModal({
                                                     "data-[editable=true]:focus:text-default-700",
                                                     "whitespace-nowrap shrink-0",
                                                 ]),
-                                                selectorButton: "absolute right-3",
+                                                selectorButton:
+                                                    "absolute right-3",
                                             }}
                                         />
                                         <DateRangePicker
@@ -766,7 +770,8 @@ export default function WorkshopEditModal({
                                             color="primary"
                                             className="w-full"
                                             classNames={{
-                                                inputWrapper: "overflow-hidden relative pr-8",
+                                                inputWrapper:
+                                                    "overflow-hidden relative pr-8",
                                                 innerWrapper:
                                                     "overflow-x-auto overflow-y-hidden",
                                                 segment: clsx([
@@ -779,7 +784,8 @@ export default function WorkshopEditModal({
                                                     "data-[editable=true]:focus:text-default-700",
                                                     "whitespace-nowrap shrink-0",
                                                 ]),
-                                                selectorButton: "absolute right-3",
+                                                selectorButton:
+                                                    "absolute right-3",
                                             }}
                                         />
                                     </>
