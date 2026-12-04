@@ -56,6 +56,13 @@ export async function createRestockRequest(request_obj: any) {
     }
     // If the request doesn't exist, create a new request and return it
     const newRequest = new RestockRequests(request_obj);
+    // Update the item's quantity from high to low, as necessary
+    const item = await getInventoryItem(request_obj.item_uuid);
+    if (item?.quantity === ITEM_RELATIVE_QUANTITY.HIGH) {
+        item.quantity = ITEM_RELATIVE_QUANTITY.LOW;
+        await item.save();
+    }
+    
     return newRequest.save();
 }
 
