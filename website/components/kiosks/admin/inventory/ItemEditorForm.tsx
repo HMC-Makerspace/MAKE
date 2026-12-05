@@ -42,7 +42,7 @@ import {
 import { TUserRole } from "common/user";
 import ItemRoleIcon from "./ItemRoleIcon";
 import RequiredCertsModal from "../certifications/RequiredCertsModal";
-import { EditRequiredRolesModal, RequiredRolesModal } from "../../../RequiredRoles";
+import { AvailableToRolesModal, VisibleToRolesModal, EditRequiredRolesModal } from "../../../RequiredRoles";
 import { motion } from "motion/react";
 import ItemQuantityIcon from "./ItemQuantityIcon";
 import ItemLocationModal from "./ItemLocationModal";
@@ -961,25 +961,23 @@ export default function ItemEditorForm({
                 onOpenChange={setReqcertsOpen}
                 patchMutation={reqcertsMutation}
             />
-            <RequiredRolesModal
-                type="available_to"
+            <AvailableToRolesModal
                 key={"accessroleauth-" + item.uuid}
                 element={item}
                 roles={roles}
                 isOpen={accessRolesOpen}
                 onOpenChange={setAccessRolesOpen}
                 patchMutation={accessRolesMutation}
-                parentKitRoles={parent_kit?.available_to}
+                parentKitAccessRoles={parent_kit?.available_to}
             />
-            <RequiredRolesModal
-                type="visible_to"
+            <VisibleToRolesModal
                 key={"viewroleauth-" + item.uuid}
                 element={item}
                 roles={roles}
                 isOpen={viewRolesOpen}
                 onOpenChange={setViewRolesOpen}
                 patchMutation={viewRolesMutation}
-                parentKitRoles={parent_kit?.visible_to}
+                parentKitViewRoles={parent_kit?.visible_to}
             />
             <ItemLocationModal
                 key={"locedit-" + item.uuid}
