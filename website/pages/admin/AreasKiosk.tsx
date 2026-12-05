@@ -145,6 +145,18 @@ export default function AreasKiosk() {
                         </Button>
                     </div>
                 </div>
+                <Input
+                    isClearable
+                    className="w-full sm:max-w-[44%]"
+                    placeholder="Search..."
+                    startContent={<SearchIcon className="size-6" />}
+                    value={search}
+                    onClear={() => setSearch("")}
+                    onValueChange={setSearch}
+                    classNames={{
+                        input: "placeholder:text-foreground-200",
+                    }}
+                />
                 <div className="flex flex-col h-full gap-4 p-4 sm:p-0 overflow-auto">
                     {areas.map((area) => (
                         <Area
