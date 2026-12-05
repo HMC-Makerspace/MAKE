@@ -324,7 +324,7 @@ export default function ItemEditorForm({
                 onSubmit={onSubmit}
                 className="flex flex-col overflow-hidden h-full min-h-0 gap-0 relative items-stretch"
             >
-                <div className="px-4 w-full pb-4 rounded-b-lg bg-default-50">
+                <div className="px-2 sm:px-4 w-full pb-4 rounded-b-lg bg-default-50">
                     <Snippet
                         // Allow item uuid to be copied
                         variant="bordered"
@@ -781,9 +781,9 @@ export default function ItemEditorForm({
                 </div>
                 {/* <Divider className="hidden sm:block h-[1px] bg-default-400" /> */}
                 <div className="w-full shrink-0 mt-auto z-10 bg-content1 border-t border-default-200">
-                    <div className="px-4 w-full pt-4 pb-2 rounded-t-lg bg-default-50">
+                    <div className="px-2 sm:px-4 w-full pt-4 pb-2 rounded-t-lg bg-default-50">
                         <ButtonGroup
-                            size={`${isMobile ? "sm" : "lg"}`}
+                            size="lg"
                             fullWidth
                             className="min-w-full"
                             variant="bordered"
@@ -905,70 +905,70 @@ export default function ItemEditorForm({
                                 </Button>
                             </Tooltip>
 
-                        {item.role == ITEM_ROLE.KIT && (
-                            <Tooltip
-                                content={
-                                    isNew
-                                        ? "Create the item first, before editing kit contents."
-                                        : "Kit Contents"
-                                }
-                                className="w-fit p-2"
-                                delay={500}
-                                closeDelay={150}
-                                isDisabled={isDisabled}
-                            >
-                                <Button
-                                    // variant="flat"
-                                    color="primary"
-                                    onPress={() =>
-                                        !isNew && setKitEditorOpen(true)
+                            {item.role == ITEM_ROLE.KIT && (
+                                <Tooltip
+                                    content={
+                                        isNew
+                                            ? "Create the item first, before editing kit contents."
+                                            : "Kit Contents"
                                     }
-                                    // isIconOnly
+                                    className="w-fit p-2"
+                                    delay={500}
+                                    closeDelay={150}
                                     isDisabled={isDisabled}
-                                    className={
-                                        isNew ? "opacity-disabled px-2" : "px-2"
-                                    }
-                                    data-hover={!isNew && !isDisabled}
                                 >
-                                    <BriefcaseIcon className="size-7" />
-                                    {item.kit_contents?.length ?? 0}
-                                </Button>
-                            </Tooltip>
-                        )}
-                        {/* </div> */}
-                    </ButtonGroup>
-                </div>
-                <div className="px-4 w-full bg-default-50 rounded-b-lg pb-4">
-                    <div className="w-full mt-auto col-span-2 flex flex-row gap-2">
-                        <Button
-                            size="lg"
-                            className="w-full"
-                            isDisabled={!hasEdits}
-                            isLoading={mutation.isPending}
-                            color={"primary"}
-                            variant="shadow"
-                            type="submit"
-                        >
-                            {isNew
-                                ? "Create Item"
-                                : isMultiple
-                                  ? "Apply Batch Edit"
-                                  : "Update Item"}
-                        </Button>
-                        <Button
-                            isIconOnly
-                            size="lg"
-                            color="danger"
-                            variant="flat"
-                            isDisabled={isDisabled || isNew}
-                            isLoading={deleteMutation.isPending}
-                            onPress={() =>
-                                deleteMutation.mutate({ item_uuid: UUID })
-                            }
-                        >
-                            <TrashIcon className="size-5" />
-                        </Button>
+                                    <Button
+                                        // variant="flat"
+                                        color="primary"
+                                        onPress={() =>
+                                            !isNew && setKitEditorOpen(true)
+                                        }
+                                        // isIconOnly
+                                        isDisabled={isDisabled}
+                                        className={
+                                            isNew
+                                                ? "opacity-disabled px-2"
+                                                : "px-2"
+                                        }
+                                        data-hover={!isNew && !isDisabled}
+                                    >
+                                        <BriefcaseIcon className="size-7" />
+                                        {item.kit_contents?.length ?? 0}
+                                    </Button>
+                                </Tooltip>
+                            )}
+                            {/* </div> */}
+                        </ButtonGroup>
                     </div>
+                    <div className="px-2 sm:px-4 w-full bg-default-50 rounded-b-lg pb-4">
+                        <div className="w-full mt-auto col-span-2 flex flex-row gap-2">
+                            <Button
+                                size="lg"
+                                className="w-full"
+                                isDisabled={!hasEdits}
+                                isLoading={mutation.isPending}
+                                color={"primary"}
+                                variant="shadow"
+                                type="submit"
+                            >
+                                {isNew
+                                    ? "Create Item"
+                                    : isMultiple
+                                      ? "Apply Batch Edit"
+                                      : "Update Item"}
+                            </Button>
+                            <Button
+                                isIconOnly
+                                size="lg"
+                                color="danger"
+                                variant="flat"
+                                isDisabled={isDisabled || isNew}
+                                isLoading={deleteMutation.isPending}
+                                onPress={deleteModalOpen}
+                            >
+                                <TrashIcon className="size-5" />
+                            </Button>
+                        </div>
                     </div>
                 </div>
             </Form>

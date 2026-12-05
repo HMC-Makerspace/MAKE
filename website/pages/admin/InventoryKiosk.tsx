@@ -191,7 +191,7 @@ export default function InventoryKiosk() {
                     classNames={{
                         // wrapper: "items-end",
                         base: "max-h-[85vh] h-auto rounded-t-2xl overflow-hidden w-full",
-                        body: "overflow-y-auto px-4",
+                        body: "overflow-y-auto px-2",
                     }}
                 >
                     <ModalContent>

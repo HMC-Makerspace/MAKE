@@ -46,7 +46,7 @@ export default function DeleteModal({
                         </div>
                         <div
                             id="role-bottom-buttons"
-                            className="flex flex-row justify-between w-full"
+                            className="flex flex-row gap-2 justify-between w-full"
                         >
                             <Button
                                 variant="shadow"
