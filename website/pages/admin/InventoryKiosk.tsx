@@ -9,9 +9,11 @@ import {
 import {
     Modal,
     ModalContent,
+    ModalBody,
     Selection,
     Spinner,
     useDisclosure,
+    ModalHeader,
 } from "@heroui/react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import React from "react";
@@ -21,6 +23,7 @@ import { TArea } from "common/area";
 import { TRestockRequest } from "../../../common/restock";
 import { API_SCOPE } from "common/global";
 import { useRoles } from "../../queries/useRoles";
+import { useMediaQuery } from "../../utils";
 
 const DEFAULT_ITEM: TInventoryItem = {
     uuid: "",
@@ -69,7 +72,7 @@ export default function InventoryKiosk() {
     });
 
     const [selectedItems, onSelectionChange] = React.useState<Selection>(
-        new Set([""]),
+        new Set(),
     );
 
     const [isNewItem, setIsNewItem] = React.useState<boolean>(false);
@@ -81,6 +84,34 @@ export default function InventoryKiosk() {
         queryKey: ["restock"],
         refetchOnWindowFocus: false,
     });
+    const isMobile = useMediaQuery("(max-width: 1023px)");
+    const {
+        isOpen: editIsOpen,
+        onOpen: editOnOpen,
+        onClose: editOnClose,
+        onOpenChange: editOnOpenChange,
+    } = useDisclosure();
+
+    const betterSelectionChange = (s: Selection) => {
+        if (s === "all") {
+            onSelectionChange(new Set());
+        } else {
+            const keys = Array.from(s);
+            onSelectionChange(new Set([keys[keys.length - 1]]));
+        }
+    };
+
+    React.useEffect(() => {
+        const hasSelectedItem =
+            selectedItems !== "all" &&
+            [...selectedItems].some((key) => key != null);
+
+        if (isMobile && (hasSelectedItem || isNewItem)) {
+            editOnOpen();
+        } else {
+            editOnClose();
+        }
+    }, [selectedItems, isNewItem, isMobile]);
 
     if (
         !inventory ||
@@ -105,15 +136,6 @@ export default function InventoryKiosk() {
         );
     }
 
-    const betterSelectionChange = (s: Selection) => {
-        if (s === "all") {
-            onSelectionChange(new Set([""]));
-        } else {
-            const keys = Array.from(s);
-            onSelectionChange(new Set([keys[keys.length - 1]]));
-        }
-    };
-
     const selectedArray =
         selectedItems == "all"
             ? [DEFAULT_ITEM]
@@ -123,23 +145,25 @@ export default function InventoryKiosk() {
 
     return (
         <AdminLayout pageHref={"/admin/inventory"}>
-            <div className="flex flex-col lg:flex-row overflow-auto h-full gap-8 p-3">
-                <ItemEditor
-                    item={item ?? DEFAULT_ITEM}
-                    certs={certs}
-                    roles={roles}
-                    areas={areas}
-                    items={inventory}
-                    isDisabled={
-                        !isNewItem &&
-                        (!item ||
-                            item.role === ITEM_ROLE.MACHINE ||
-                            item.role === ITEM_ROLE.AREA)
-                    }
-                    isNew={isNewItem}
-                    onUpdate={() => setIsNewItem(false)}
-                    setSelectedItem={onSelectionChange}
-                />
+            <div className="flex flex-col lg:flex-row overflow-auto h-full gap-8 sm:p-3">
+                <div className="hidden lg:block w-2/5">
+                    <ItemEditor
+                        item={item ?? DEFAULT_ITEM}
+                        certs={certs}
+                        roles={roles}
+                        areas={areas}
+                        items={inventory}
+                        isDisabled={
+                            !isNewItem &&
+                            (!item ||
+                                item.role === ITEM_ROLE.MACHINE ||
+                                item.role === ITEM_ROLE.AREA)
+                        }
+                        isNew={isNewItem}
+                        onUpdate={() => setIsNewItem(false)}
+                        setSelectedItem={onSelectionChange}
+                    />
+                </div>
                 <InventoryTable
                     requestingUser={requestingUser}
                     scopes={scopes}
@@ -156,6 +180,43 @@ export default function InventoryKiosk() {
                     onCreate={setIsNewItem}
                 />
             </div>
+
+            {isMobile && (
+                <Modal
+                    isOpen={editIsOpen}
+                    onOpenChange={editOnOpenChange}
+                    placement="bottom"
+                    scrollBehavior="inside"
+                    size="xl"
+                    classNames={{
+                        // wrapper: "items-end",
+                        base: "max-h-[85vh] h-auto rounded-t-2xl overflow-hidden w-full",
+                        body: "overflow-y-auto px-2",
+                    }}
+                >
+                    <ModalContent>
+                        <ModalHeader></ModalHeader>
+                        <ModalBody>
+                            <ItemEditor
+                                item={item ?? DEFAULT_ITEM}
+                                certs={certs}
+                                roles={roles}
+                                areas={areas}
+                                items={inventory}
+                                isDisabled={
+                                    !isNewItem &&
+                                    (!item ||
+                                        item.role === ITEM_ROLE.MACHINE ||
+                                        item.role === ITEM_ROLE.AREA)
+                                }
+                                isNew={isNewItem}
+                                onUpdate={() => setIsNewItem(false)}
+                                setSelectedItem={onSelectionChange}
+                            />
+                        </ModalBody>
+                    </ModalContent>
+                </Modal>
+            )}
         </AdminLayout>
     );
 }
