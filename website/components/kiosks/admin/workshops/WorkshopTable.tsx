@@ -38,6 +38,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { now } from "@internationalized/date";
 import { useConfig } from "../../../../queries/useConfig.tsx";
 import { RequiredRolesModal } from "../../../RequiredRoles.tsx";
+import DeleteModal from "../../../DeleteModal";
 
 // TODO-
 // [] FIX TIME
@@ -210,6 +211,12 @@ export default function WorkshopTable({
     >(undefined);
     const [isNew, setIsNew] = React.useState<boolean>(false);
     const [isBatch, setIsBatch] = React.useState<boolean>(false);
+    const {
+        isOpen: deleteIsOpen,
+        onOpen: deleteOnOpen,
+        onClose: deleteOnClose,
+        onOpenChange: deleteOnOpenChange,
+    } = useDisclosure();
 
     const {
         isOpen: peopleIsOpen,
@@ -553,9 +560,8 @@ export default function WorkshopTable({
                                             <TrashIcon className="size-6" />
                                         }
                                         onPress={() => {
-                                            deleteMutation.mutate({
-                                                workshop_uuid: workshop.uuid,
-                                            });
+                                            setSelectedWorkshop(workshop);
+                                            deleteOnOpen();
                                         }}
                                     ></Button>
                                 </>
@@ -568,6 +574,19 @@ export default function WorkshopTable({
             )}
             {selectedWorkshop && (
                 <>
+                    <DeleteModal
+                        itemType="workshop"
+                        itemName={selectedWorkshop.title}
+                        onSubmit={() => {
+                            deleteMutation.mutate({
+                                workshop_uuid: selectedWorkshop.uuid,
+                            });
+                            deleteOnClose();
+                        }}
+                        isOpen={deleteIsOpen}
+                        onOpenChange={deleteOnOpenChange}
+                        isLoading={deleteMutation.isPending}
+                    />
                     <WorkshopPeopleModal
                         key={`${selectedWorkshop.uuid}-people`}
                         workshop={selectedWorkshop}

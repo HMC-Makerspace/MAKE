@@ -473,12 +473,16 @@ router.delete(
                 req.log.debug({
                     msg: `Machine deletion error for ${machine_uuid}`,
                     err: errors.join("\n"),
+                    machine,
                 });
                 res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
                     error: errors.join("\n"),
                 });
             } else {
-                req.log.debug(`Deleted machine ${machine_uuid}`);
+                req.log.debug({
+                    msg: `Deleted machine ${machine_uuid}`,
+                    deleted_machine: machine,
+                });
                 res.status(StatusCodes.NO_CONTENT).json({});
             }
         } else {
