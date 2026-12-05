@@ -26,6 +26,7 @@ import {
     ChevronRightIcon,
 } from "@heroicons/react/24/outline";
 import { useNavigate } from "react-router-dom";
+import { TCertification } from "common/certification";
 
 export function UserLoginChip({
     user_uuid,
@@ -119,6 +120,13 @@ export function UserLoginChip({
 
     const { data: roles, isLoading: rolesLoading } = useQuery<TUserRole[]>({
         queryKey: ["user", user?.uuid || "self", "roles"],
+        refetchOnWindowFocus: false,
+        enabled: !loggedOut,
+        refetchOnMount: false,
+    });
+
+    const { data: certs, isLoading: certsLoading } = useQuery<TCertification[]>({
+        queryKey: ["certification"],
         refetchOnWindowFocus: false,
         enabled: !loggedOut,
         refetchOnMount: false,
@@ -219,6 +227,7 @@ export function UserLoginChip({
                         <UserInfo
                             user={user}
                             roles={roles}
+                            certs={certs || []}
                             isLoading={rolesLoading}
                             unknownPlaceholders
                             size="sm"

@@ -10,12 +10,14 @@ import {
 import clsx from "clsx";
 import UserInfo from "../kiosks/admin/users/UserInfo";
 import { AxiosError } from "axios";
+import { TCertification } from "common/certification";
 import { UserIcon } from "@heroicons/react/24/solid";
 
 export function UserChip({
     user_uuid,
     user,
     roles: propRoles,
+    certs: propCerts,
     className,
     classNames = {
         wrapper: "items-center sm:items-start",
@@ -31,6 +33,7 @@ export function UserChip({
     user_uuid: string;
     user?: TUser;
     roles?: TUserRole[];
+    certs?: TCertification[];
     /** The classes to add to the button wrapper */
     className?: string;
     /** The classnames applied to the internal HeroUI User Object slots */
@@ -76,6 +79,15 @@ export function UserChip({
         retry: false,
     });
 
+    const { data: queriedCerts, isLoading: certsLoading } = useQuery<
+        TCertification[]
+    >({
+        queryKey: ["certification"],
+        enabled: !propCerts,
+        refetchOnWindowFocus: false,
+        retry: false,
+    });
+
     const { data: queriedRoles, isLoading: rolesLoading } = useQuery<
         TUserRole[]
     >({
@@ -87,6 +99,7 @@ export function UserChip({
 
     const user_data = user ? user : query.data;
     const roles = propRoles || queriedRoles;
+    const certs = propCerts || queriedCerts;
 
     const name =
         user_data?.name ??
@@ -152,7 +165,8 @@ export function UserChip({
                     <UserInfo
                         user={user_data}
                         roles={roles}
-                        isLoading={rolesLoading}
+                        certs={certs || []}
+                        isLoading={rolesLoading || certsLoading}
                         unknownPlaceholders
                     />
                 )}
