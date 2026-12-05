@@ -227,7 +227,7 @@ export function UserLoginChip({
                         <UserInfo
                             user={user}
                             roles={roles}
-                            certs={certs}
+                            certs={certs || []}
                             isLoading={rolesLoading}
                             unknownPlaceholders
                             size="sm"
