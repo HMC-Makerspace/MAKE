@@ -456,6 +456,7 @@ export default function ReviewUpload({ users }: { users: TUser[] }) {
                                             (u) => u.uuid === uuid,
                                         )}
                                         roles={[]}
+                                        certs={[]}
                                         onClick={() => {
                                             const newReviewers = [...reviewers];
                                             newReviewers.splice(idx, 1);

@@ -26,6 +26,7 @@ import {
     ChevronRightIcon,
 } from "@heroicons/react/24/outline";
 import { useNavigate } from "react-router-dom";
+import { TCertification } from "common/certification";
 
 export function UserLoginChip({
     user_uuid,
@@ -124,6 +125,13 @@ export function UserLoginChip({
         refetchOnMount: false,
     });
 
+    const { data: certs, isLoading: certsLoading } = useQuery<TCertification[]>({
+        queryKey: ["certification"],
+        refetchOnWindowFocus: false,
+        enabled: !loggedOut,
+        refetchOnMount: false,
+    });
+
     // Get the current users scopes
     const { data: scopes, isLoading: scopesLoading } = useQuery<API_SCOPE[]>({
         queryKey: ["user", "self", "scopes"],
@@ -215,10 +223,11 @@ export function UserLoginChip({
                     </Button>
                 </PopoverTrigger>
                 <PopoverContent className="p-2 xl:min-w-[20vw] xl:max-w-[30vw]">
-                    {user_uuid && user && roles && (
+                    {user_uuid && user && roles && certs && (
                         <UserInfo
                             user={user}
                             roles={roles}
+                            certs={certs}
                             isLoading={rolesLoading}
                             unknownPlaceholders
                         />
