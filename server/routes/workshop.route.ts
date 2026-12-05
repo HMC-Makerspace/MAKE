@@ -418,13 +418,17 @@ router.delete(
                 req.log.debug({
                     msg: `Workshop deletion error for ${workshop.uuid}`,
                     err: errors.join("\n"),
+                    workshop,
                 });
                 res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
                     error: errors.join("\n"),
                 });
             } else {
-                req.log.debug(`Deleted workshop ${workshop_uuid}`);
-            res.status(StatusCodes.NO_CONTENT).json({});
+                req.log.debug({
+                    msg: `Deleted workshop ${workshop_uuid}`,
+                    deleted_workshop: workshop,
+                });
+                res.status(StatusCodes.NO_CONTENT).json({});
             }
         } else {
             req.log.warn({
