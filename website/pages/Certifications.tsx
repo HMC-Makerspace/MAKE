@@ -293,8 +293,14 @@ export default function CertificationsPage() {
                         )}
                     >
                         {cert?.name ?? ""}
-                        <div className="absolute right-0 mx-5 italic text-2xl">
-                            (Lasts for{cert?.seconds_valid_for ? " " + relativeTimestampToString(cert.seconds_valid_for).split(", ")[0] : "ever"})
+                        <div className="absolute right-0 mx-5 text-2xl font-light">
+                            Valid for
+                            {cert?.seconds_valid_for
+                                ? ": " +
+                                  relativeTimestampToString(
+                                      cert.seconds_valid_for,
+                                  ).split(", ")[0]
+                                : "ever"}
                         </div>
                         {!self ? (
                             <div className="text-center w-full">
@@ -362,10 +368,12 @@ export default function CertificationsPage() {
                             )}
                     </CardBody>
                     <CardFooter className="flex flex-col gap-2 overflow-visible">
-                        <div className={clsx(
-                            "w-full flex gap-2",
-                            "mt-auto relative justify-center",
-                        )}>
+                        <div
+                            className={clsx(
+                                "w-full flex gap-2",
+                                "mt-auto relative justify-center",
+                            )}
+                        >
                             {activeCert && (
                                 <div
                                     className={clsx(
@@ -387,8 +395,7 @@ export default function CertificationsPage() {
                                     ) : (
                                         <>
                                             <div className="font-semibold w-full">
-                                                Passed Level{" "}
-                                                {activeCert.level}:
+                                                Passed Level {activeCert.level}:
                                             </div>
                                             <div className="whitespace-nowrap">
                                                 {convertTimestampToDate(
@@ -399,7 +406,7 @@ export default function CertificationsPage() {
                                     )}
                                 </div>
                             )}
-                        
+
                             {cert?.documents && cert.documents.length > 0 && (
                                 <Tooltip
                                     isDisabled={hasPrereqs}
@@ -413,7 +420,6 @@ export default function CertificationsPage() {
                                             "p-4 relative justify-center",
                                         )}
                                     >
-                                        
                                         {cert?.documents?.map((doc, i) => {
                                             let docHref = hasPrereqs
                                                 ? doc.link
@@ -424,7 +430,9 @@ export default function CertificationsPage() {
                                             );
                                             docHref = docHref.replace(
                                                 "{{college_id}}",
-                                                encodeURI(self?.college_id || ""),
+                                                encodeURI(
+                                                    self?.college_id || "",
+                                                ),
                                             );
                                             docHref = docHref.replace(
                                                 "{{email}}",
