@@ -29,7 +29,6 @@ import { TCertification } from "common/certification";
 import clsx from "clsx";
 import { TArea } from "common/area";
 import { TCheckout } from "common/checkout";
-import { TConfig } from "common/config";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { UUID } from "common/global";
 import axios from "axios";
@@ -43,6 +42,8 @@ import {
 import { now, ZonedDateTime } from "@internationalized/date";
 import { UserChip } from "../../../user/UserChip";
 import CheckoutDisclaimerModal from "./CheckoutDisclaimerModal";
+import { ColumnSelect } from "../../../Table";
+import { useConfig } from "../../../../queries/useConfig";
 
 const baseColumns = [
     // { name: "UUID", id: "uuid" },
@@ -89,7 +90,6 @@ export default function CheckoutTable({
     checkouts,
     inventory,
     users: usersParam,
-    config,
     activeSchedule,
     areas,
     certs,
@@ -112,7 +112,6 @@ export default function CheckoutTable({
     checkouts: TCheckout[];
     inventory: TInventoryItem[];
     users?: TUser[];
-    config: TConfig;
     activeSchedule: TSchedule;
     areas: TArea[];
     certs: TCertification[];
@@ -125,6 +124,7 @@ export default function CheckoutTable({
         [column_id: string]: (item: TCheckout) => React.ReactNode;
     };
 }) {
+    const config = useConfig();
     const { data: users, isLoading: usersLoading } = useQuery<TUser[]>({
         queryKey: ["user"],
         refetchOnWindowFocus: false,
@@ -323,7 +323,7 @@ export default function CheckoutTable({
                 id="inventory-table-top-content"
                 className="flex flex-col gap-4"
             >
-                <div className="flex justify-between gap-3 items-end">
+                <div className="flex justify-between gap-1 items-end">
                     <Input
                         isClearable
                         className="w-full sm:max-w-[44%] text-for"
@@ -334,9 +334,18 @@ export default function CheckoutTable({
                         onValueChange={onInputChange}
                         isDisabled={isLoading}
                         classNames={{
-                            input: "placeholder:text-foreground-200",
+                            input: "placeholder:text-foreground-200 text-medium",
                         }}
                     />
+                    <div className="sm:hidden block">
+                    <ColumnSelect
+                        columns={columns}
+                        visibleColumns={visibleColumns}
+                        setVisibleColumns={setVisibleColumns}
+                        isLoading={isLoading}
+                        isIconOnly
+                    />
+                </div>
                     {/* TODO: add a tab selector to change from active/future/past checkouts */}
                     <div className="gap-3 flex">
                         <div className="hidden sm:block">
@@ -373,6 +382,7 @@ export default function CheckoutTable({
                         </div>
                     </div>
                 </div>
+                
                 <div className="flex justify-between items-center pb-2">
                     <span className="text-default-400 text-small">
                         Total {numActiveCheckouts} active of {numCheckouts}{" "}

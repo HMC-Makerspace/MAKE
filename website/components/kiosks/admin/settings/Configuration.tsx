@@ -9,7 +9,6 @@ import {
     Input,
     Select,
     SelectItem,
-    Switch,
     addToast,
     RadioGroup,
     Radio,
@@ -26,6 +25,7 @@ import EditableFAQItem from "./EditableFAQItem";
 import { TEmbed } from "common/embed";
 import EditableEmbed from "./EditableEmbed";
 import { TUserRole } from "common/user";
+import { useConfig } from "../../../../queries/useConfig.tsx";
 
 const createEmbed = async () => {
     return (
@@ -36,7 +36,7 @@ const createEmbed = async () => {
                 src: window.location.origin,
                 documents: [],
                 auto_dark: false,
-                visible_to: [], // Start embeds as not visible
+                visible_to: null, // Start embeds as visible to everyone
             },
         })
     ).data;
@@ -57,7 +57,7 @@ function ConfigItem({
         <div className="flex flex-col gap-2 w-full rounded-xl bg-content1 p-4">
             <h1 className="text-lg font-bold">{name}</h1>
             <p className="text-sm">{description}</p>
-            <div className={clsx("flex flex-row gap-2", className)}>
+            <div className={clsx("flex flex-col sm:flex-row gap-2", className)}>
                 {children}
             </div>
         </div>
@@ -67,20 +67,19 @@ function ConfigItem({
 async function updateConfig({ config }: { config: TConfig }) {
     return (
         await axios.post<TConfig>("/api/v3/config", {
-            config: config,
+            config: config
         })
     ).data;
 }
 
 export default function Configuration({
-    config,
     embeds,
     roles,
 }: {
-    config: TConfig;
     embeds: TEmbed[];
     roles: TUserRole[];
 }) {
+    const config = useConfig();
     const queryClient = useQueryClient();
 
     const mutation = useMutation({
@@ -228,7 +227,7 @@ export default function Configuration({
                             "workshop_sign_in_enabled_within",
                         ) as string) || "0",
                     ) || config.workshop.sign_in_enabled_within,
-            instructor_roles: config.workshop.instructor_roles,
+                instructor_roles: config.workshop.instructor_roles,
             },
         };
 
@@ -345,7 +344,9 @@ export default function Configuration({
             body.schedule.worker_roles = worker_roles;
         }
 
-        const instructor_roles = formData.getAll("instructor_roles") as string[];
+        const instructor_roles = formData.getAll(
+            "instructor_roles",
+        ) as string[];
         if (instructor_roles.length > 0) {
             body.workshop.instructor_roles = instructor_roles;
         }
@@ -376,8 +377,8 @@ export default function Configuration({
                 className="w-full h-full overflow-auto"
                 validationBehavior="native"
             >
-                <Card className="w-4/5 h-full p-4 mx-auto flex flex-col gap-4 items-center overflow-auto">
-                    <h1 className="text-2xl font-bold align-center text-primary-400">
+                <Card className="w-full sm:w-4/5 h-full p-4 mx-auto flex flex-col gap-4 items-center overflow-auto">
+                    <h1 className="text-2xl text-center font-bold align-center text-primary-400">
                         Settings & Configuration
                     </h1>
                     <Divider className="w-4/5 h-[1px] bg-primary-100" />
@@ -390,7 +391,7 @@ export default function Configuration({
                             title: "text-default-800 font-semibold text-lg",
                             content: "flex flex-col gap-2 pb-5",
                         }}
-                        className="w-4/5"
+                        className="sm:w-4/5 w-full"
                     >
                         <AccordionItem key="general" title="General Config">
                             <ConfigItem

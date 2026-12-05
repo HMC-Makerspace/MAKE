@@ -10,6 +10,7 @@ import {
     Snippet,
     Textarea,
     Tooltip,
+    useDisclosure,
 } from "@heroui/react";
 import { Select, SelectSection, SelectItem } from "@heroui/select";
 import { Accordion, AccordionItem } from "@heroui/accordion";
@@ -41,7 +42,7 @@ import {
 import { TUserRole } from "common/user";
 import ItemRoleIcon from "./ItemRoleIcon";
 import RequiredCertsModal from "../certifications/RequiredCertsModal";
-import { AvailableToRolesModal, EditAuthrolesModal, VisibleToRolesModal } from "../certifications/AuthorizedRolesModal";
+import { EditRequiredRolesModal, RequiredRolesModal } from "../../../RequiredRoles";
 import { motion } from "motion/react";
 import ItemQuantityIcon from "./ItemQuantityIcon";
 import ItemLocationModal from "./ItemLocationModal";
@@ -50,6 +51,7 @@ import InventoryAuditModal from "./InventoryAuditModal";
 import InventoryAuditLogsModal from "./InventoryAuditLogsModal";
 import KitEditorModal from "./KitEditorModal";
 import { mergeAuthRoles, mergeRequiredCerts } from "../../../../utils";
+import DeleteModal from "../../../DeleteModal";
 
 // Define the mutation function that will run when the form is submitted
 const createUpdateItem = async ({
@@ -194,9 +196,12 @@ export default function ItemEditorForm({
                 visible_to: item.visible_to || [],
                 quantity: quantity,
                 available: available,
-                audit_logs: [{
-                    timestamp: Date.now() / 1000
-                }, ...item.audit_logs ?? []]
+                audit_logs: [
+                    {
+                        timestamp: Date.now() / 1000,
+                    },
+                    ...(item.audit_logs ?? []),
+                ],
             };
 
             // Reset the mutation (clears any previous errors)
@@ -233,10 +238,17 @@ export default function ItemEditorForm({
                         return old.map((i) => (i.uuid === obj.uuid ? obj : i));
                     },
                 );
-
+                addToast({
+                    title: `Successfully updated item${isMultiple ? "s" : ""}`,
+                    color: "success",
+                });
                 successExtras();
             },
             onError: (error) => {
+                addToast({
+                    title: `Error: ${error.message}`,
+                    color: "danger",
+                });
                 alert(`Error: ${error.message}`);
             },
         });
@@ -262,13 +274,21 @@ export default function ItemEditorForm({
         },
     });
 
+    const {
+        isOpen: deleteModal,
+        onOpen: deleteModalOpen,
+        onClose: deleteModalClose,
+        onOpenChange: deleteModalOpenChange,
+    } = useDisclosure();
+
     const [reqcertsOpen, setReqcertsOpen] = React.useState<boolean>(false); // whether reqcerts edit modal is open
     const [accessRolesOpen, setAccessRolesOpen] = React.useState<boolean>(false); // whether accessor roles edit modal is open
     const [viewRolesOpen, setViewRolesOpen] = React.useState<boolean>(false); // whether viewer roles edit modal is open
     const [locationEditorOpen, setLocationEditorOpen] =
         React.useState<boolean>(false); // whether location editor modal is open
     const [invAuditOpen, setInvAuditOpen] = React.useState<boolean>(false); // whether new inventory audit modal is open
-    const [invAuditLogsOpen, setInvAuditLogsOpen] = React.useState<boolean>(false); // whether inventory audit logs modal is open
+    const [invAuditLogsOpen, setInvAuditLogsOpen] =
+        React.useState<boolean>(false); // whether inventory audit logs modal is open
     const [kitEditorOpen, setKitEditorOpen] = React.useState<boolean>(false); // whether kit content edit modal is open
     const [rolesOpen, setRolesOpen] = React.useState<boolean>(false); // whether gen auth role edit modal is open
 
@@ -279,7 +299,7 @@ export default function ItemEditorForm({
         setLocationEditorOpen(false),
     );
     const inventoryAuditMutation = patchMutation(() => {
-        setInvAuditOpen(false)
+        setInvAuditOpen(false);
         addToast({
             title: "Successfully audited item",
             color: "success",
@@ -300,9 +320,9 @@ export default function ItemEditorForm({
         <>
             <Form
                 onSubmit={onSubmit}
-                className="overflow-auto h-full gap-0 relative items-center"
+                className="flex flex-col overflow-hidden h-full min-h-0 gap-0 relative items-stretch"
             >
-                <div className="px-4 w-full pb-4 rounded-b-lg bg-default-50">
+                <div className="px-2 sm:px-4 w-full pb-4 rounded-b-lg bg-default-50">
                     <Snippet
                         // Allow item uuid to be copied
                         variant="bordered"
@@ -312,6 +332,7 @@ export default function ItemEditorForm({
                         className="w-full text-default-500 relative h-14"
                         timeout={1000}
                         classNames={{
+                            pre: "overflow-x-auto whitespace-nowrap",
                             copyButton:
                                 "absolute right-2 bg-default-200 hover:!bg-default-300",
                         }}
@@ -322,9 +343,8 @@ export default function ItemEditorForm({
 
                 <div
                     className={clsx(
-                        "w-full grid grid-cols-2 gap-2",
-                        " lg:grid-cols-1 overflow-auto",
-                        "bg-content1 p-2 flex-1",
+                        "w-full grid grid-cols-1 gap-2",
+                        "bg-content1 p-2 flex-1 min-h-0 overflow-y-auto",
                     )}
                 >
                     <Input // Name
@@ -757,69 +777,72 @@ export default function ItemEditorForm({
                     </div>
                 </div>
                 {/* <Divider className="hidden sm:block h-[1px] bg-default-400" /> */}
-                <div className="px-4 w-full pt-4 pb-2 rounded-t-lg bg-default-50">
-                    <ButtonGroup
-                        size="lg"
-                        fullWidth
-                        className="min-w-full"
-                        variant="bordered"
-                    >
-                        {/* <div className="flex justify-evenly"> */}
-                        <Tooltip
-                            content={
-                                isNew
-                                    ? "Create the item first, before editing locations."
-                                    : "Locations"
-                            }
-                            className="w-fit p-2"
-                            delay={500}
-                            closeDelay={150}
-                            isDisabled={isDisabled}
+                <div className="w-full shrink-0 mt-auto z-10 bg-content1 border-t border-default-200">
+                    <div className="px-2 sm:px-4 w-full pt-4 pb-2 rounded-t-lg bg-default-50">
+                        <ButtonGroup
+                            size="lg"
+                            fullWidth
+                            className="min-w-full"
+                            variant="bordered"
                         >
-                            <Button
-                                // variant="bordered"
-                                color="primary"
-                                onPress={() =>
-                                    !isNew && setLocationEditorOpen(true)
+                            {/* <div className="flex justify-evenly"> */}
+                            <Tooltip
+                                content={
+                                    isNew
+                                        ? "Create the item first, before editing locations."
+                                        : "Locations"
                                 }
-                                // isIconOnly
+                                className="w-fit p-2"
+                                delay={500}
+                                closeDelay={150}
                                 isDisabled={isDisabled}
-                                className={
-                                    isNew ? "opacity-disabled px-2" : "px-2"
-                                }
-                                data-hover={!isNew && !isDisabled}
                             >
-                                <GlobeAmericasIcon className="size-7" />
-                                {item.locations?.length ?? 0}
-                            </Button>
-                        </Tooltip>
+                                <Button
+                                    // variant="bordered"
+                                    color="primary"
+                                    onPress={() =>
+                                        !isNew && setLocationEditorOpen(true)
+                                    }
+                                    // isIconOnly
+                                    isDisabled={isDisabled}
+                                    className={
+                                        isNew ? "opacity-disabled px-2" : "px-2"
+                                    }
+                                    data-hover={!isNew && !isDisabled}
+                                >
+                                    <GlobeAmericasIcon className="size-7" />
+                                    {item.locations?.length ?? 0}
+                                </Button>
+                            </Tooltip>
 
-                        <Tooltip
-                            content={
-                                isNew
-                                    ? "Create the item first, before editing required certifications."
-                                    : "Required Certifications"
-                            }
-                            className="w-fit p-2"
-                            delay={500}
-                            closeDelay={150}
-                            isDisabled={isDisabled}
-                        >
-                            <Button
-                                // variant="flat"
-                                color="primary"
-                                onPress={() => !isNew && setReqcertsOpen(true)}
-                                // isIconOnly
-                                isDisabled={isDisabled}
-                                className={
-                                    isNew ? "opacity-disabled px-2" : "px-2"
+                            <Tooltip
+                                content={
+                                    isNew
+                                        ? "Create the item first, before editing required certifications."
+                                        : "Required Certifications"
                                 }
-                                data-hover={!isNew && !isDisabled}
+                                className="w-fit p-2"
+                                delay={500}
+                                closeDelay={150}
+                                isDisabled={isDisabled}
                             >
-                                <BookmarkIcon className="size-7" />
-                                {mergedReqCerts.length}
-                            </Button>
-                        </Tooltip>
+                                <Button
+                                    // variant="flat"
+                                    color="primary"
+                                    onPress={() =>
+                                        !isNew && setReqcertsOpen(true)
+                                    }
+                                    // isIconOnly
+                                    isDisabled={isDisabled}
+                                    className={
+                                        isNew ? "opacity-disabled px-2" : "px-2"
+                                    }
+                                    data-hover={!isNew && !isDisabled}
+                                >
+                                    <BookmarkIcon className="size-7" />
+                                    {mergedReqCerts.length}
+                                </Button>
+                            </Tooltip>
 
                         <Tooltip
                             content={
@@ -848,72 +871,85 @@ export default function ItemEditorForm({
                             </Button>
                         </Tooltip>
 
-                        {item.role == ITEM_ROLE.KIT && (
-                            <Tooltip
-                                content={
-                                    isNew
-                                        ? "Create the item first, before editing kit contents."
-                                        : "Kit Contents"
-                                }
-                                className="w-fit p-2"
-                                delay={500}
-                                closeDelay={150}
-                                isDisabled={isDisabled}
-                            >
-                                <Button
-                                    // variant="flat"
-                                    color="primary"
-                                    onPress={() =>
-                                        !isNew && setKitEditorOpen(true)
+                            {item.role == ITEM_ROLE.KIT && (
+                                <Tooltip
+                                    content={
+                                        isNew
+                                            ? "Create the item first, before editing kit contents."
+                                            : "Kit Contents"
                                     }
-                                    // isIconOnly
+                                    className="w-fit p-2"
+                                    delay={500}
+                                    closeDelay={150}
                                     isDisabled={isDisabled}
-                                    className={
-                                        isNew ? "opacity-disabled px-2" : "px-2"
-                                    }
-                                    data-hover={!isNew && !isDisabled}
                                 >
-                                    <BriefcaseIcon className="size-7" />
-                                    {item.kit_contents?.length ?? 0}
-                                </Button>
-                            </Tooltip>
-                        )}
-                        {/* </div> */}
-                    </ButtonGroup>
-                </div>
-                <div className="px-4 w-full bg-default-50 rounded-b-lg pb-4">
-                    <div className="w-full mt-auto col-span-2 flex flex-row gap-2">
-                        <Button
-                            size="lg"
-                            className="w-full"
-                            isDisabled={!hasEdits}
-                            isLoading={mutation.isPending}
-                            color={"primary"}
-                            variant="shadow"
-                            type="submit"
-                        >
-                            {isNew
-                                ? "Create Item"
-                                : isMultiple
-                                  ? "Apply Batch Edit"
-                                  : "Update Item"}
-                        </Button>
-                        <Button
-                            isIconOnly
-                            size="lg"
-                            color="danger"
-                            variant="flat"
-                            isDisabled={isDisabled || isNew}
-                            isLoading={deleteMutation.isPending}
-                            onPress={() =>
-                                deleteMutation.mutate({ item_uuid: UUID })
-                            }
-                        >
-                            <TrashIcon className="size-5" />
-                        </Button>
+                                    <Button
+                                        // variant="flat"
+                                        color="primary"
+                                        onPress={() =>
+                                            !isNew && setKitEditorOpen(true)
+                                        }
+                                        // isIconOnly
+                                        isDisabled={isDisabled}
+                                        className={
+                                            isNew
+                                                ? "opacity-disabled px-2"
+                                                : "px-2"
+                                        }
+                                        data-hover={!isNew && !isDisabled}
+                                    >
+                                        <BriefcaseIcon className="size-7" />
+                                        {item.kit_contents?.length ?? 0}
+                                    </Button>
+                                </Tooltip>
+                            )}
+                            {/* </div> */}
+                        </ButtonGroup>
+                    </div>
+                    <div className="px-2 sm:px-4 w-full bg-default-50 rounded-b-lg pb-4">
+                        <div className="w-full mt-auto col-span-2 flex flex-row gap-2">
+                            <Button
+                                size="lg"
+                                className="w-full"
+                                isDisabled={!hasEdits}
+                                isLoading={mutation.isPending}
+                                color={"primary"}
+                                variant="shadow"
+                                type="submit"
+                            >
+                                {isNew
+                                    ? "Create Item"
+                                    : isMultiple
+                                      ? "Apply Batch Edit"
+                                      : "Update Item"}
+                            </Button>
+                            <Button
+                                isIconOnly
+                                size="lg"
+                                color="danger"
+                                variant="flat"
+                                isDisabled={isDisabled || isNew}
+                                isLoading={deleteMutation.isPending}
+                                onPress={deleteModalOpen}
+                            >
+                                <TrashIcon className="size-5" />
+                            </Button>
+                        </div>
                     </div>
                 </div>
             </Form>
+
+            <DeleteModal
+                itemType="item"
+                itemName={item.name}
+                onSubmit={() => {
+                    deleteMutation.mutate({ item_uuid: UUID });
+                    deleteModalClose();
+                }}
+                isOpen={deleteModal}
+                onOpenChange={deleteModalOpenChange}
+                isLoading={deleteMutation.isPending}
+            />
 
             <RequiredCertsModal
                 mode="single"
@@ -925,23 +961,25 @@ export default function ItemEditorForm({
                 onOpenChange={setReqcertsOpen}
                 patchMutation={reqcertsMutation}
             />
-            <AvailableToRolesModal
+            <RequiredRolesModal
+                type="available_to"
                 key={"accessroleauth-" + item.uuid}
                 element={item}
                 roles={roles}
                 isOpen={accessRolesOpen}
                 onOpenChange={setAccessRolesOpen}
                 patchMutation={accessRolesMutation}
-                parentKitAccessRoles={parent_kit?.available_to}
+                parentKitRoles={parent_kit?.available_to}
             />
-            <VisibleToRolesModal
+            <RequiredRolesModal
+                type="visible_to"
                 key={"viewroleauth-" + item.uuid}
                 element={item}
                 roles={roles}
                 isOpen={viewRolesOpen}
                 onOpenChange={setViewRolesOpen}
                 patchMutation={viewRolesMutation}
-                parentKitViewRoles={parent_kit?.visible_to}
+                parentKitRoles={parent_kit?.visible_to}
             />
             <ItemLocationModal
                 key={"locedit-" + item.uuid}
@@ -974,7 +1012,7 @@ export default function ItemEditorForm({
                 contentPatchMutation={kitEditorMutation}
                 setSelectedItem={setSelectedItem}
             />
-            <EditAuthrolesModal
+            <EditRequiredRolesModal
                 key={"authrolesedit-" + item.uuid}
                 isOpen={rolesOpen}
                 onOpenChange={setRolesOpen}

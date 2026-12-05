@@ -25,8 +25,8 @@ const createEmptyMachine = async () => {
         count: 0,
         instances: [],
         status_logs: [],
-        available_to: [],
-        visible_to: [],
+        visible_to: null, // Start machines as visible to all
+        available_to: [], // Start machines as reservable to none
     };
     return (
         await axios.post<TMachine>("/api/v3/machine/", {
@@ -109,7 +109,7 @@ export default function MachinesKiosk() {
                         Machine Editor
                     </span>
                     <div className="flex-1 ml-auto flex gap-3 items-center justify-end">
-                        <span className="text-default-700 font-semibold">
+                        <span className="text-default-700 font-semibold hidden sm:block">
                             {preview ? "Preview Mode" : "Edit Mode"}
                         </span>
                         <Button
@@ -126,6 +126,18 @@ export default function MachinesKiosk() {
                         </Button>
                     </div>
                 </div>
+                <Input
+                    isClearable
+                    className="w-full sm:max-w-[44%]"
+                    placeholder="Search..."
+                    startContent={<SearchIcon className="size-6" />}
+                    value={search}
+                    onClear={() => setSearch("")}
+                    onValueChange={setSearch}
+                    classNames={{
+                        input: "placeholder:text-foreground-200",
+                    }}
+                />
                 <div
                     className={clsx(
                         "w-full min-h-fit overflow-auto",

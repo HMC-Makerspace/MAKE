@@ -60,7 +60,7 @@ export default function AreasPage() {
         scopes && verifyScopes(scopes, [API_SCOPE.UPDATE_MACHINE_INSTANCES]);
 
     return (
-        <DefaultLayout className="p-4 lg:p-8" pageHref="/areas">
+        <DefaultLayout className="p-2 lg:p-8" pageHref="/areas">
             {areas && machines && roles && certs && (
                 <main
                     className="h-full overflow-auto rounded-xl relative"
@@ -81,7 +81,7 @@ export default function AreasPage() {
                                         key={area.uuid}
                                         data-index={virtualItem.index}
                                         ref={areasVirtualizer.measureElement}
-                                        className="absolute top-0 left-0"
+                                        className="absolute top-0 left-0 w-full"
                                         style={{
                                             transform: `translateY(${virtualItem.start}px)`,
                                         }}

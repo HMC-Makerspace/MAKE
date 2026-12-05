@@ -9,9 +9,8 @@ import {
 } from "@heroui/react";
 import clsx from "clsx";
 import UserInfo from "../kiosks/admin/users/UserInfo";
-import { API_SCOPE } from "../../../common/global";
-import { verifyScopes } from "../../utils";
 import { AxiosError } from "axios";
+import { UserIcon } from "@heroicons/react/24/solid";
 
 export function UserChip({
     user_uuid,
@@ -24,6 +23,7 @@ export function UserChip({
         description: "max-w-[130px] text-ellipsis overflow-hidden",
     },
     size = "lg",
+    isIconOnly = false,
     color = "default",
     popoverPlacement = "top",
     onClick = () => {},
@@ -42,6 +42,8 @@ export function UserChip({
     };
     /** The size of the user */
     size?: "sm" | "md" | "lg";
+    /** Chip is only user icon */
+    isIconOnly?: boolean
     /** The color of the user's button */
     color?:
         | "default"
@@ -108,8 +110,13 @@ export function UserChip({
                     color={color}
                     onPress={() => onClick(user_uuid)}
                     size={size}
+                    isIconOnly={isIconOnly}
                 >
-                    {size === "lg" ? (
+                    
+                    { isIconOnly ? (
+                        <UserIcon className="size-6" /> 
+                    ):                    
+                    (size === "lg" ? (
                         <User
                             name={name}
                             description={description}
@@ -137,10 +144,10 @@ export function UserChip({
                         >
                             {name}
                         </div>
-                    )}
+                    ))}
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="p-2 xl:min-w-[20vw] xl:max-w-[30vw]">
+            <PopoverContent className="p-2 max-w-[85vw] xl:min-w-[20vw] xl:max-w-[30vw]">
                 {user_data && roles && (
                     <UserInfo
                         user={user_data}

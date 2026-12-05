@@ -608,7 +608,10 @@ router.delete(
                 });
                 return;
             }
-            req.log.debug(`Deleted restock request with uuid ${restock_uuid}`);
+            req.log.debug({
+                msg: `Deleted restock request with uuid ${restock_uuid}`,
+                deleted_restock_request: deleted,
+            });
             res.status(StatusCodes.NO_CONTENT).json({});
         } else {
             // If the user is not authorized, provide a status error

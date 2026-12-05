@@ -44,7 +44,7 @@ export default function RestockType({
         return (
             <div
                 className={clsx([
-                    "w-5 h-5 rounded-full",
+                    "self-center w-5 h-5 rounded-full",
                     type_colors[request_status],
                 ])}
             ></div>

@@ -31,13 +31,14 @@ import {
 import WorkshopPeopleModal from "./WorkshopPeopleModal.tsx";
 import WorkshopImagesModal from "./WorkshopImagesModal.tsx";
 import WorkshopEditModal from "./WorkshopEditModal.tsx";
-import { TConfig } from "common/config.js";
 import RequiredCertsModal from "../certifications/RequiredCertsModal.tsx";
 import { UUID } from "common/global.ts";
 import axios from "axios";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { getLocalTimeZone, now } from "@internationalized/date";
-import { AvailableToRolesModal, VisibleToRolesModal } from "../certifications/AuthorizedRolesModal.tsx";
+import { now } from "@internationalized/date";
+import { useConfig } from "../../../../queries/useConfig.tsx";
+import { RequiredRolesModal } from "../../../RequiredRoles.tsx";
+import DeleteModal from "../../../DeleteModal";
 
 // TODO-
 // [] FIX TIME
@@ -130,16 +131,17 @@ export default function WorkshopTable({
     users,
     certs,
     roles,
-    config,
+
     isLoading,
 }: {
     workshops: TWorkshop[];
     users: TUser[];
     certs: TCertification[];
     roles: TUserRole[];
-    config: TConfig;
+
     isLoading: boolean;
 }) {
+    const config = useConfig();
     const queryClient = useQueryClient();
     const patchMutation = useMutation({
         mutationFn: patchWorkshop,
@@ -209,6 +211,12 @@ export default function WorkshopTable({
     >(undefined);
     const [isNew, setIsNew] = React.useState<boolean>(false);
     const [isBatch, setIsBatch] = React.useState<boolean>(false);
+    const {
+        isOpen: deleteIsOpen,
+        onOpen: deleteOnOpen,
+        onClose: deleteOnClose,
+        onOpenChange: deleteOnOpenChange,
+    } = useDisclosure();
 
     const {
         isOpen: peopleIsOpen,
@@ -270,6 +278,8 @@ export default function WorkshopTable({
                                 rsvp_list: [],
                                 reminder_emails_sent: [],
                                 sign_in_list: [],
+                                available_to: null, // RSVP-able by everyone
+                                visible_to: null, // visible to everyone
                             });
                             setIsBatch(false);
                             editOnOpen();
@@ -297,6 +307,8 @@ export default function WorkshopTable({
                                 rsvp_list: [],
                                 reminder_emails_sent: [],
                                 sign_in_list: [],
+                                available_to: null, // RSVP-able by everyone
+                                visible_to: null, // visible to everyone
                             });
                             setIsBatch(true);
                             editOnOpen();
@@ -469,7 +481,7 @@ export default function WorkshopTable({
                                 }}
                             />
                         ),
-                        "available_to": (workshop) => (
+                        available_to: (workshop) => (
                             <div className="flex w-full justify-center">
                                 <Button
                                     isIconOnly
@@ -484,7 +496,7 @@ export default function WorkshopTable({
                                 />
                             </div>
                         ),
-                        "visible_to": (workshop) => (
+                        visible_to: (workshop) => (
                             <div className="flex w-full justify-center">
                                 <Button
                                     isIconOnly
@@ -546,9 +558,8 @@ export default function WorkshopTable({
                                             <TrashIcon className="size-6" />
                                         }
                                         onPress={() => {
-                                            deleteMutation.mutate({
-                                                workshop_uuid: workshop.uuid,
-                                            });
+                                            setSelectedWorkshop(workshop);
+                                            deleteOnOpen();
                                         }}
                                     ></Button>
                                 </>
@@ -561,6 +572,19 @@ export default function WorkshopTable({
             )}
             {selectedWorkshop && (
                 <>
+                    <DeleteModal
+                        itemType="workshop"
+                        itemName={selectedWorkshop.title}
+                        onSubmit={() => {
+                            deleteMutation.mutate({
+                                workshop_uuid: selectedWorkshop.uuid,
+                            });
+                            deleteOnClose();
+                        }}
+                        isOpen={deleteIsOpen}
+                        onOpenChange={deleteOnOpenChange}
+                        isLoading={deleteMutation.isPending}
+                    />
                     <WorkshopPeopleModal
                         key={`${selectedWorkshop.uuid}-people`}
                         workshop={selectedWorkshop}
@@ -578,10 +602,10 @@ export default function WorkshopTable({
                         workshop={selectedWorkshop}
                         users={users}
                         certs={certs}
+                        roles={roles}
                         isNew={isNew}
                         isOpen={editIsOpen}
                         onOpenChange={editOnOpenChange}
-                        config={config}
                         batchEdit={isBatch}
                     />
                     <RequiredCertsModal
@@ -594,7 +618,8 @@ export default function WorkshopTable({
                         onOpenChange={certsOnOpenChange}
                         patchMutation={patchMutation}
                     />
-                    <AvailableToRolesModal
+                    <RequiredRolesModal
+                        type="available_to"
                         key={`${selectedWorkshop.uuid}-accessroles`}
                         element={selectedWorkshop}
                         roles={roles}
@@ -602,7 +627,8 @@ export default function WorkshopTable({
                         onOpenChange={accessRolesOnOpenChange}
                         patchMutation={patchMutation}
                     />
-                    <VisibleToRolesModal
+                    <RequiredRolesModal
+                        type="visible_to"
                         key={`${selectedWorkshop.uuid}-viewroles`}
                         element={selectedWorkshop}
                         roles={roles}

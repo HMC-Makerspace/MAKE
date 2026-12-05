@@ -1,11 +1,7 @@
-import { TSchedule } from "common/schedule";
 import AdminLayout from "../../layouts/AdminLayout";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { TConfig } from "common/config";
-import ScheduleBuffer from "../../components/kiosks/admin/schedule/SchedulesBuffer";
-import { Spinner, Selection, user, Button, useDisclosure, addToast } from "@heroui/react";
-import { TUser, TUserRole, UserUUID } from "common/user";
-import React, { useEffect, useState } from "react";
+import { Spinner, Button, useDisclosure, addToast } from "@heroui/react";
+import { useState } from "react";
 import { TArea } from "common/area";
 import { TCertification } from "common/certification";
 import { TMachine, MACHINE_EDIT_LEVEL } from "../../../common/machine";
@@ -27,7 +23,8 @@ const createEmptyArea = async () => {
             area_obj: {
                 uuid: crypto.randomUUID(),
                 name: "New Area",
-                visible_to: [], // Start areas as not visible
+                visible_to: null, // Start areas as visible to all
+                available_to: [], // Start areas as reservable by none
             },
         })
     ).data;
@@ -113,7 +110,7 @@ export default function AreasKiosk() {
                         <Button
                             variant="flat"
                             color="primary"
-                            className="text-md"
+                            className="text-md hidden sm:flex" 
                             startContent={
                                 <AdjustmentsHorizontalIcon className="size-6" />
                             }
@@ -121,17 +118,26 @@ export default function AreasKiosk() {
                         >
                             Rearrange
                         </Button>
+                        <Button
+                            variant="flat"
+                            color="primary"
+                            className="text-md sm:hidden flex" 
+                            isIconOnly
+                            onPress={rearrangeModalOpen}
+                        >
+                            <AdjustmentsHorizontalIcon className="size-6" />
+                        </Button>
                         <RearrangeAreasModal
                             areas={areas}
                             isOpen={rearrangeModal}
                             onOpenChange={rearrangeModalOpenChange}
                         />
                     </div>
-                    <span className="flex justify-center flex-1 text-xl text-default-700 font-bold">
+                    <span className="flex justify-center flex-1 text-xl text-default-700 font-bold text-center">
                         Area Editor
                     </span>
                     <div className="flex-1 ml-auto flex gap-3 items-center justify-end">
-                        <span className="text-default-700 font-semibold">
+                        <span className="text-default-700 font-semibold sm:block hidden">
                             {preview ? "Preview Mode" : "Edit Mode"}
                         </span>
                         <Button
@@ -148,6 +154,18 @@ export default function AreasKiosk() {
                         </Button>
                     </div>
                 </div>
+                <Input
+                    isClearable
+                    className="w-full sm:max-w-[44%]"
+                    placeholder="Search..."
+                    startContent={<SearchIcon className="size-6" />}
+                    value={search}
+                    onClear={() => setSearch("")}
+                    onValueChange={setSearch}
+                    classNames={{
+                        input: "placeholder:text-foreground-200",
+                    }}
+                />
                 <div className="flex flex-col h-full gap-4 p-4 sm:p-0 overflow-auto">
                     {areas.map((area) => (
                         <Area
