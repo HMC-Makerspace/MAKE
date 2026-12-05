@@ -165,7 +165,7 @@ export default function AdminKiosk() {
     const shiftCountMutation = useMutation({
         mutationFn: patchShiftCount,
         onSuccess: (updated_user) => {
-            queryClient.setQueryData(["user", updated_user.uuid], updated_user);
+            queryClient.setQueryData(["user", "self"], updated_user);
         },
         onError: (err) => alert(err),
     });
@@ -217,6 +217,87 @@ export default function AdminKiosk() {
         onOpen: openHistory,
     } = useDisclosure();
 
+    const minShiftCount = self?.work_schedules?.find(
+        (sch) => sch.schedule === availabilitySchedule?.uuid,
+    )?.min_shift_count;
+    const maxShiftCount = self?.work_schedules?.find(
+        (sch) => sch.schedule === availabilitySchedule?.uuid,
+    )?.max_shift_count;
+
+    const shiftCountValid =
+        minShiftCount !== undefined &&
+        minShiftCount > 0 &&
+        maxShiftCount !== undefined &&
+        maxShiftCount > 0;
+
+    const ShiftCountComponent = (
+        <>
+            <div className={clsx("whitespace-nowrap pr-2", "col-span-2")}>
+                Requested Shift Range:
+            </div>
+            <NumberInput
+                size="sm"
+                aria-label="Min shift count"
+                startContent={
+                    <div
+                        className={clsx("pl-1 text-xs", "pointer-events-none")}
+                    >
+                        Min
+                    </div>
+                }
+                minValue={0}
+                isInvalid={!minShiftCount || minShiftCount <= 0}
+                value={minShiftCount}
+                className="w-20 max-h-[44px]"
+                classNames={{
+                    inputWrapper: "p-1",
+                    input: "text-center",
+                }}
+                onValueChange={(value) => {
+                    const minShifts = value;
+                    if (!availabilitySchedule || !user_uuid) {
+                        return;
+                    }
+                    shiftCountMutation.mutate({
+                        user_uuid: user_uuid,
+                        schedule_uuid: availabilitySchedule.uuid,
+                        min_shift_count: minShifts || 0,
+                    });
+                }}
+            />
+            <NumberInput
+                size="sm"
+                aria-label="Max shift count"
+                startContent={
+                    <div
+                        className={clsx("pl-1 text-xs", "pointer-events-none")}
+                    >
+                        Max
+                    </div>
+                }
+                minValue={0}
+                value={maxShiftCount}
+                isInvalid={!maxShiftCount || maxShiftCount <= 0}
+                className="w-20 max-h-[44px]"
+                classNames={{
+                    inputWrapper: "p-1",
+                    input: "text-center",
+                }}
+                onValueChange={(value) => {
+                    const maxShifts = value;
+                    if (!availabilitySchedule || !user_uuid) {
+                        return;
+                    }
+                    shiftCountMutation.mutate({
+                        user_uuid: user_uuid,
+                        schedule_uuid: availabilitySchedule.uuid,
+                        max_shift_count: maxShifts || 0,
+                    });
+                }}
+            />
+        </>
+    );
+
     return (
         <AdminLayout pageHref={"/admin"} className="px-4 sm:px-12">
             <div className="size-full flex flex-col gap-4 pb-4">
@@ -232,73 +313,7 @@ export default function AdminKiosk() {
                     >
                         {selectedTab === "worker_availability" ? (
                             <div className="hidden lg:flex flex-1 mr-auto gap-2 items-center">
-                                <div className="whitespace-nowrap pr-2">
-                                    Requested Shift Range:
-                                </div>
-                                <NumberInput
-                                    size="sm"
-                                    aria-label="Min shift count"
-                                    startContent={
-                                        <div className="pl-1 text-xs">Min</div>
-                                    }
-                                    minValue={0}
-                                    defaultValue={
-                                        self?.work_schedules?.find(
-                                            (sch) =>
-                                                sch.schedule === schedule?.uuid,
-                                        )?.min_shift_count
-                                    }
-                                    className="w-20 max-h-[44px]"
-                                    classNames={{
-                                        inputWrapper: "p-1",
-                                        input: "text-center",
-                                    }}
-                                    onBlur={(blurEvent) => {
-                                        const minShifts =
-                                            // @ts-ignore This property does exist...
-                                            blurEvent.target.value;
-                                        if (!schedule || !user_uuid) {
-                                            return;
-                                        }
-                                        shiftCountMutation.mutate({
-                                            user_uuid: user_uuid,
-                                            schedule_uuid: schedule.uuid,
-                                            min_shift_count: minShifts || 0,
-                                        });
-                                    }}
-                                />
-                                <NumberInput
-                                    size="sm"
-                                    aria-label="Max shift count"
-                                    startContent={
-                                        <div className="pl-1 text-xs">Max</div>
-                                    }
-                                    minValue={0}
-                                    defaultValue={
-                                        self?.work_schedules?.find(
-                                            (sch) =>
-                                                sch.schedule === schedule?.uuid,
-                                        )?.max_shift_count
-                                    }
-                                    className="w-20 max-h-[44px]"
-                                    classNames={{
-                                        inputWrapper: "p-1",
-                                        input: "text-center",
-                                    }}
-                                    onBlur={(blurEvent) => {
-                                        const maxShifts =
-                                            // @ts-ignore This property does exist...
-                                            blurEvent.target.value;
-                                        if (!schedule || !user_uuid) {
-                                            return;
-                                        }
-                                        shiftCountMutation.mutate({
-                                            user_uuid: user_uuid,
-                                            schedule_uuid: schedule.uuid,
-                                            max_shift_count: maxShifts || 0,
-                                        });
-                                    }}
-                                />
+                                {ShiftCountComponent}
                             </div>
                         ) : (
                             <div className="flex-1"></div>
@@ -364,7 +379,7 @@ export default function AdminKiosk() {
                     {isLoading ? (
                         <Spinner />
                     ) : (
-                        <div className="h-full">
+                        <div className="h-full relative">
                             <Schedule
                                 schedule={
                                     selectedTab === "worker_availability"
@@ -384,6 +399,28 @@ export default function AdminKiosk() {
                                 }
                                 hideMissingShifts
                             />
+                            {selectedTab === "worker_availability" && (
+                                <div
+                                    className={clsx(
+                                        "absolute backdrop-blur-md",
+                                        "top-0 left-0 right-0 bottom-0",
+                                        "flex items-center justify-center",
+                                        "w-full transition-opacity",
+                                        shiftCountValid && "opacity-0 -z-50",
+                                    )}
+                                >
+                                    <div
+                                        className={clsx(
+                                            "bg-default-200 p-10 rounded-xl",
+                                            "border-3 border-primary-300",
+                                            "shadow-lg grid grid-cols-2 gap-2",
+                                            "gap-y-4",
+                                        )}
+                                    >
+                                        {ShiftCountComponent}
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     )}
                     {selectedTab === "worker_availability" && (
@@ -394,79 +431,7 @@ export default function AdminKiosk() {
                                 "gap-2 justify-between",
                             )}
                         >
-                            <div className="whitespace-nowrap pr-2">
-                                Requested Shift Range:
-                            </div>
-                            <NumberInput
-                                size="sm"
-                                aria-label="Min shift count"
-                                startContent={
-                                    <div className="pl-1 text-xs">Min</div>
-                                }
-                                minValue={0}
-                                defaultValue={
-                                    self?.work_schedules?.find(
-                                        (sch) =>
-                                            sch.schedule ===
-                                            availabilitySchedule?.uuid,
-                                    )?.min_shift_count
-                                }
-                                className="w-20 max-h-[44px]"
-                                classNames={{
-                                    inputWrapper: "p-1",
-                                    input: "text-center",
-                                }}
-                                onBlur={(blurEvent) => {
-                                    // @ts-ignore This property does exist...
-                                    const minShifts = blurEvent.target.value;
-                                    if (
-                                        !availabilitySchedule ||
-                                        !schedule ||
-                                        !user_uuid
-                                    ) {
-                                        return;
-                                    }
-                                    shiftCountMutation.mutate({
-                                        user_uuid: user_uuid,
-                                        schedule_uuid:
-                                            availabilitySchedule.uuid,
-                                        min_shift_count: minShifts || 0,
-                                    });
-                                }}
-                            />
-                            <NumberInput
-                                size="sm"
-                                aria-label="Max shift count"
-                                startContent={
-                                    <div className="pl-1 text-xs">Max</div>
-                                }
-                                minValue={0}
-                                defaultValue={
-                                    self?.work_schedules?.find(
-                                        (sch) =>
-                                            sch.schedule ===
-                                            availabilitySchedule?.uuid,
-                                    )?.max_shift_count
-                                }
-                                className="w-20 max-h-[44px]"
-                                classNames={{
-                                    inputWrapper: "p-1",
-                                    input: "text-center",
-                                }}
-                                onBlur={(blurEvent) => {
-                                    // @ts-ignore This property does exist...
-                                    const maxShifts = blurEvent.target.value;
-                                    if (!availabilitySchedule || !user_uuid) {
-                                        return;
-                                    }
-                                    shiftCountMutation.mutate({
-                                        user_uuid: user_uuid,
-                                        schedule_uuid:
-                                            availabilitySchedule.uuid,
-                                        max_shift_count: maxShifts || 0,
-                                    });
-                                }}
-                            />
+                            {ShiftCountComponent}
                         </div>
                     )}
                 </div>
@@ -614,8 +579,10 @@ export default function AdminKiosk() {
                                     )}
                                 >
                                     {popupShifts.map((shift, i) => {
-                                        const activeEvents =
-                                            getActiveEvents(shift, config);
+                                        const activeEvents = getActiveEvents(
+                                            shift,
+                                            config,
+                                        );
                                         // Filter out other user's pickups
                                         const relevantEvents =
                                             activeEvents.filter(
