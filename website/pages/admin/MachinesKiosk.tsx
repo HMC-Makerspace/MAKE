@@ -1,7 +1,7 @@
 import { TSchedule } from "common/schedule";
 import AdminLayout from "../../layouts/AdminLayout";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Spinner, Card, Button, addToast } from "@heroui/react";
+import { Spinner, Card, Button, addToast, Input } from "@heroui/react";
 import { TUserRole } from "common/user";
 import Machine from "../../components/kiosks/admin/machines/Machine";
 import { TCertification } from "common/certification";
@@ -11,12 +11,14 @@ import clsx from "clsx";
 import { TArea } from "common/area";
 import {
     EyeIcon,
+    MagnifyingGlassIcon,
     PencilSquareIcon,
     PlusIcon,
 } from "@heroicons/react/24/outline";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import axios from "axios";
 import { useRoles } from "../../queries/useRoles";
+import Fuse from "fuse.js";
 
 const createEmptyMachine = async () => {
     const machine_obj: TMachine = {
@@ -58,6 +60,39 @@ export default function MachinesKiosk() {
     });
 
     const [preview, setPreview] = useState(false);
+     const [search, setSearch] = useState<string>("");
+
+     const fuse = useMemo(
+         () =>
+             new Fuse(machines ?? [], {
+                 keys: ["name", "description", "documents"],
+                 getFn: (machine, path) => {
+                     if (path.includes("documents")) {
+                         return (machine.documents ?? []).flatMap(
+                             (document) => [document.name, document.link],
+                         );
+                     }
+                     if (path.includes("description")) {
+                         return machine.description ?? "";
+                     }
+                     if (path.includes("name")) {
+                         return machine.name;
+                     }
+                     return "";
+                 },
+                 threshold: 0.3,
+                 distance: Infinity,
+             }),
+         [machines],
+     );
+
+     const filteredMachines = useMemo(
+         () =>
+             search
+                 ? fuse.search(search).map((result) => result.item)
+                 : (machines ?? []),
+         [machines, fuse, search],
+     );
 
     const queryClient = useQueryClient();
     const createMutation = useMutation({
@@ -104,8 +139,30 @@ export default function MachinesKiosk() {
                         "flex gap-4 items-center",
                     )}
                 >
-                    <div className="flex-1 mr-auto hidden sm:block"></div>
-                    <span className="flex justify-center flex-1 text-xl text-default-700 font-bold">
+                    <div className="sm:flex-1 mr-auto block">
+                        <Input
+                            isClearable
+                            className="w-full"
+                            placeholder="Search..."
+                            variant="bordered"
+                            startContent={
+                                <MagnifyingGlassIcon className="size-6" />
+                            }
+                            value={search}
+                            onClear={() => setSearch("")}
+                            onValueChange={setSearch}
+                            classNames={{
+                                input: "placeholder:text-foreground-200",
+                            }}
+                        />
+                    </div>
+                    <span
+                        className={clsx(
+                            "flex justify-center sm:flex-1",
+                            "text-xl text-default-700 font-bold",
+                            "-order-1 sm:order-none whitespace-nowrap",
+                        )}
+                    >
                         Machine Editor
                     </span>
                     <div className="flex-1 ml-auto flex gap-3 items-center justify-end">
@@ -126,18 +183,6 @@ export default function MachinesKiosk() {
                         </Button>
                     </div>
                 </div>
-                <Input
-                    isClearable
-                    className="w-full sm:max-w-[44%]"
-                    placeholder="Search..."
-                    startContent={<SearchIcon className="size-6" />}
-                    value={search}
-                    onClear={() => setSearch("")}
-                    onValueChange={setSearch}
-                    classNames={{
-                        input: "placeholder:text-foreground-200",
-                    }}
-                />
                 <div
                     className={clsx(
                         "w-full min-h-fit overflow-auto",
@@ -145,7 +190,7 @@ export default function MachinesKiosk() {
                         "md:grid-cols-2 3xl:grid-cols-3",
                     )}
                 >
-                    {machines.map((machine) => (
+                    {filteredMachines.map((machine) => (
                         <Machine
                             key={machine.uuid}
                             machine={machine}

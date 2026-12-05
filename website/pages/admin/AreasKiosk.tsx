@@ -1,7 +1,7 @@
 import AdminLayout from "../../layouts/AdminLayout";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Spinner, Button, useDisclosure, addToast } from "@heroui/react";
-import { useState } from "react";
+import { Spinner, Button, useDisclosure, addToast, Input } from "@heroui/react";
+import { useMemo, useState } from "react";
 import { TArea } from "common/area";
 import { TCertification } from "common/certification";
 import { TMachine, MACHINE_EDIT_LEVEL } from "../../../common/machine";
@@ -12,10 +12,13 @@ import {
     EyeIcon,
     PencilSquareIcon,
     PlusIcon,
+    MagnifyingGlassIcon,
 } from "@heroicons/react/24/outline";
 import axios from "axios";
 import RearrangeAreasModal from "../../components/kiosks/admin/areas/RearrangeAreasModal";
 import { useRoles } from "../../queries/useRoles";
+import Fuse from "fuse.js";
+
 
 const createEmptyArea = async () => {
     return (
@@ -71,6 +74,48 @@ export default function AreasKiosk() {
     });
 
     const [preview, setPreview] = useState(false);
+    const [search, setSearch] = useState<string>("");
+
+    const fuse = useMemo(
+        () =>
+            new Fuse(areas ?? [], {
+                keys: ["name", "description", "documents", "equipment"],
+                getFn: (area, path) => {
+                    if (path.includes("documents")) {
+                        return (area.documents ?? []).flatMap((document) => [
+                            document.name,
+                            document.link,
+                        ]);
+                    }
+                    if (path.includes("description")) {
+                        return area.description ?? "";
+                    }
+                    if (path.includes("name")) {
+                        return area.name;
+                    }
+                    if (path.includes("equipment")) {
+                        if (!area.equipment) return "";
+                        return area.equipment.map((eq) => {
+                            const machine = machines?.find((m) => m.uuid === eq);
+                            if (!machine) return "";
+                            return `${machine.name} ${machine.description}`;
+                        })
+                    }
+                    return "";
+                },
+                threshold: 0.3,
+                distance: Infinity
+            }),
+        [areas],
+    );
+
+    const filteredAreas = useMemo(
+        () =>
+            search
+                ? fuse.search(search).map((result) => result.item)
+                : (areas ?? []),
+        [areas, fuse, search],
+    );
 
     const {
         isOpen: rearrangeModal,
@@ -102,15 +147,15 @@ export default function AreasKiosk() {
             <div className="h-full overflow-auto flex flex-col gap-3">
                 <div
                     className={clsx(
-                        "bg-default-200 p-3 rounded-lg",
+                        "bg-default-100 p-3 rounded-lg",
                         "flex gap-4 items-center",
                     )}
                 >
-                    <div className="flex-1 mr-auto">
+                    <div className="flex-1 mr-auto flex gap-2">
                         <Button
                             variant="flat"
                             color="primary"
-                            className="text-md hidden sm:flex" 
+                            className="text-md hidden sm:flex min-w-fit"
                             startContent={
                                 <AdjustmentsHorizontalIcon className="size-6" />
                             }
@@ -121,7 +166,7 @@ export default function AreasKiosk() {
                         <Button
                             variant="flat"
                             color="primary"
-                            className="text-md sm:hidden flex" 
+                            className="text-md sm:hidden flex"
                             isIconOnly
                             onPress={rearrangeModalOpen}
                         >
@@ -131,6 +176,21 @@ export default function AreasKiosk() {
                             areas={areas}
                             isOpen={rearrangeModal}
                             onOpenChange={rearrangeModalOpenChange}
+                        />
+                        <Input
+                            isClearable
+                            className="w-full "
+                            placeholder="Search..."
+                            variant="bordered"
+                            startContent={
+                                <MagnifyingGlassIcon className="size-6" />
+                            }
+                            value={search}
+                            onClear={() => setSearch("")}
+                            onValueChange={setSearch}
+                            classNames={{
+                                input: "placeholder:text-foreground-200",
+                            }}
                         />
                     </div>
                     <span className="flex justify-center flex-1 text-xl text-default-700 font-bold text-center">
@@ -154,20 +214,8 @@ export default function AreasKiosk() {
                         </Button>
                     </div>
                 </div>
-                <Input
-                    isClearable
-                    className="w-full sm:max-w-[44%]"
-                    placeholder="Search..."
-                    startContent={<SearchIcon className="size-6" />}
-                    value={search}
-                    onClear={() => setSearch("")}
-                    onValueChange={setSearch}
-                    classNames={{
-                        input: "placeholder:text-foreground-200",
-                    }}
-                />
                 <div className="flex flex-col h-full gap-4 p-4 sm:p-0 overflow-auto">
-                    {areas.map((area) => (
+                    {filteredAreas.map((area) => (
                         <Area
                             key={area.uuid}
                             area={area}
