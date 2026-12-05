@@ -10,6 +10,7 @@ import {
     Snippet,
     Textarea,
     Tooltip,
+    useDisclosure,
 } from "@heroui/react";
 import { Select, SelectSection, SelectItem } from "@heroui/select";
 import { Accordion, AccordionItem } from "@heroui/accordion";
@@ -42,7 +43,7 @@ import {
 import { TUserRole } from "common/user";
 import ItemRoleIcon from "./ItemRoleIcon";
 import RequiredCertsModal from "../certifications/RequiredCertsModal";
-import { AvailableToRolesModal, VisibleToRolesModal } from "../certifications/AuthorizedRolesModal";
+import { RequiredRolesModal } from "../../../RequiredRoles";
 import { motion } from "motion/react";
 import ItemQuantityIcon from "./ItemQuantityIcon";
 import ItemLocationModal from "./ItemLocationModal";
@@ -51,6 +52,7 @@ import InventoryAuditModal from "./InventoryAuditModal";
 import InventoryAuditLogsModal from "./InventoryAuditLogsModal";
 import KitEditorModal from "./KitEditorModal";
 import { mergeRequiredCerts } from "../../../../utils";
+import DeleteModal from "../../../DeleteModal";
 
 // Define the mutation function that will run when the form is submitted
 const createUpdateItem = async ({
@@ -262,6 +264,13 @@ export default function ItemEditorForm({
             });
         },
     });
+
+    const {
+        isOpen: deleteModal,
+        onOpen: deleteModalOpen,
+        onClose: deleteModalClose,
+        onOpenChange: deleteModalOpenChange,
+    } = useDisclosure();
 
     const [reqcertsOpen, setReqcertsOpen] = React.useState<boolean>(false); // whether reqcerts edit modal is open
     const [acrolesOpen, setAcrolesOpen] = React.useState<boolean>(false); // whether accessor roles edit modal is open
@@ -931,15 +940,25 @@ export default function ItemEditorForm({
                             variant="flat"
                             isDisabled={isDisabled || isNew}
                             isLoading={deleteMutation.isPending}
-                            onPress={() =>
-                                deleteMutation.mutate({ item_uuid: UUID })
-                            }
+                            onPress={deleteModalOpen}
                         >
                             <TrashIcon className="size-5" />
                         </Button>
                     </div>
                 </div>
             </Form>
+
+            <DeleteModal
+                itemType="item"
+                itemName={item.name}
+                onSubmit={() => {
+                    deleteMutation.mutate({ item_uuid: UUID });
+                    deleteModalClose();
+                }}
+                isOpen={deleteModal}
+                onOpenChange={deleteModalOpenChange}
+                isLoading={deleteMutation.isPending}
+            />
 
             <RequiredCertsModal
                 mode="single"
@@ -951,7 +970,8 @@ export default function ItemEditorForm({
                 onOpenChange={setReqcertsOpen}
                 patchMutation={reqcertsMutation}
             />
-            <AvailableToRolesModal
+            <RequiredRolesModal
+                type="available_to"
                 key={"acroleauth-" + item.uuid}
                 element={item}
                 roles={roles}
@@ -959,7 +979,8 @@ export default function ItemEditorForm({
                 onOpenChange={setAcrolesOpen}
                 patchMutation={acrolesMutation}
             />
-            <VisibleToRolesModal
+            <RequiredRolesModal
+                type="visible_to"
                 key={"vwroleauth-" + item.uuid}
                 element={item}
                 roles={roles}

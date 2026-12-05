@@ -16,20 +16,23 @@ import {
     DateRangePicker,
     NumberInput,
     addToast,
+    Accordion,
+    AccordionItem,
 } from "@heroui/react";
 import { ClipboardIcon } from "@heroicons/react/24/outline";
 import { TWorkshop } from "../../../../../common/workshop";
 import { UUID } from "../../../../../common/global";
 import { timestampToZonedDateTime } from "../../../../utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { TUser } from "../../../../../common/user";
+import { TUser, TUserRole, UserRoleUUID } from "../../../../../common/user";
 import { TCertification } from "../../../../../common/certification";
 import { parseZonedDateTime, ZonedDateTime } from "@internationalized/date";
 import WorkshopImagesModal from "./WorkshopImagesModal.tsx";
 import clsx from "clsx";
-import { TConfig } from "common/config";
 import axios from "axios";
 import RequiredCertsModal from "../certifications/RequiredCertsModal";
+import { useConfig } from "../../../../queries/useConfig.tsx";
+import { RequiredRoles } from "../../../RequiredRoles.tsx";
 
 const updateCreateWorkshop = async ({
     workshop,
@@ -38,7 +41,6 @@ const updateCreateWorkshop = async ({
     workshop: TWorkshop;
     isNew: boolean;
 }) => {
-    console.log("Creating", workshop);
     if (isNew) {
         // Add the user to the shift
         return (
@@ -103,7 +105,7 @@ export default function WorkshopEditModal({
     workshop,
     users,
     certs,
-    config,
+    roles,
     isNew,
     isOpen,
     onOpenChange,
@@ -112,12 +114,13 @@ export default function WorkshopEditModal({
     workshop: TWorkshop;
     users: TUser[];
     certs: TCertification[];
-    config: TConfig;
+    roles: TUserRole[];
     isNew: boolean;
     isOpen: boolean;
     onOpenChange: (open?: boolean) => void;
     batchEdit: boolean;
 }) {
+    const config = useConfig();
     // batch workshops storage
     const [batchWorkshopsUUIDS, setBatchWorkshopsUUIDS] = useState<UUID[]>([]);
     const workshops: TWorkshop[] = [];
@@ -174,7 +177,6 @@ export default function WorkshopEditModal({
             });
             onOpenChange(false);
             imagesOnOpen();
-            
         },
         onError: (e) => {
             addToast({
@@ -185,26 +187,26 @@ export default function WorkshopEditModal({
     });
 
     const patchBatchMutation = useMutation({
-            mutationFn: patchBatchWorkshop,
-            onSuccess: (data) => {
-                data.forEach((workshop) => {
-                    queryClient.setQueryData(["workshop", workshop.uuid], workshop);
-                });
-                queryClient.setQueryData(["workshop"], (old: TWorkshop[]) =>
-                    old.map((w) => data.find((d) => d.uuid === w.uuid) ?? w )
-                );
-                addToast({
-                    title: `Successfully updated workshops`,
-                    color: "success",
-                });
-            },
-            onError: (e) => {
-                addToast({
-                    title: `Error: ${e.message}`,
-                    color: "danger",
-                });
-            },
-        });
+        mutationFn: patchBatchWorkshop,
+        onSuccess: (data) => {
+            data.forEach((workshop) => {
+                queryClient.setQueryData(["workshop", workshop.uuid], workshop);
+            });
+            queryClient.setQueryData(["workshop"], (old: TWorkshop[]) =>
+                old.map((w) => data.find((d) => d.uuid === w.uuid) ?? w),
+            );
+            addToast({
+                title: `Successfully updated workshops`,
+                color: "success",
+            });
+        },
+        onError: (e) => {
+            addToast({
+                title: `Error: ${e.message}`,
+                color: "danger",
+            });
+        },
+    });
 
     const sortedFilteredWorkers = users
         .filter((user) =>
@@ -228,7 +230,6 @@ export default function WorkshopEditModal({
         onOpen: certsOnOpen,
         onOpenChange: certsOnOpenChange,
     } = useDisclosure();
-    
 
     function wrapEdit<P extends keyof TWorkshop>(prop: P) {
         return (val: TWorkshop[P]) => {
@@ -246,6 +247,13 @@ export default function WorkshopEditModal({
         const shifted_date = timestamp_start.add({ days: shift });
         return shifted_date;
     }
+
+    const [currentAccessRoles, setCurrentAccessRoles] = useState<
+        UserRoleUUID[] | null
+    >(workshop.available_to || null);
+    const [currentViewRoles, setCurrentViewRoles] = useState<
+        UserRoleUUID[] | null
+    >(workshop.visible_to || null);
 
     const onSubmit = React.useCallback(
         (e: React.SyntheticEvent<HTMLFormElement>) => {
@@ -330,8 +338,8 @@ export default function WorkshopEditModal({
                     reminder_emails_sent: workshop.reminder_emails_sent,
                     sign_in_list: workshop.sign_in_list,
                     images: workshop.images,
-                    visible_to: workshop.visible_to,
-                    available_to: workshop.available_to,
+                    visible_to: currentViewRoles,
+                    available_to: currentAccessRoles,
                 };
 
                 workshops.push(new_workshop);
@@ -353,8 +361,15 @@ export default function WorkshopEditModal({
                     workshops: workshops,
                 });
             }
+            setHasEdits(false);
         },
-        [isNew, workshop, batchEdit],
+        [
+            isNew,
+            workshop,
+            batchEdit,
+            currentAccessRoles,
+            currentViewRoles,
+        ],
     );
 
     return (
@@ -617,7 +632,7 @@ export default function WorkshopEditModal({
                                                     "data-[editable=true]:focus:text-default-700",
                                                 ]),
                                             }}
-                                        />                                       
+                                        />
                                         <div className="flex flex-row gap-2">
                                             <NumberInput
                                                 label="Public Announcement Date"
@@ -754,6 +769,40 @@ export default function WorkshopEditModal({
                                     </>
                                 )}
                             </div>
+                            <Accordion
+                                variant="splitted"
+                                itemClasses={{
+                                    base: "mt-1 -mx-2",
+                                    content: "pt-0",
+                                }}
+                            >
+                                <AccordionItem
+                                    key="access"
+                                    title="Access roles"
+                                >
+                                    <RequiredRoles
+                                        type="available_to"
+                                        roles={roles}
+                                        currentRoles={currentAccessRoles}
+                                        setCurrentRoles={setCurrentAccessRoles}
+                                        setHasEdits={setHasEdits}
+                                        className="text-sm"
+                                    />
+                                </AccordionItem>
+                                <AccordionItem
+                                    key="visible"
+                                    title="Visibility Roles"
+                                >
+                                    <RequiredRoles
+                                        type="visible_to"
+                                        roles={roles}
+                                        currentRoles={currentViewRoles}
+                                        setCurrentRoles={setCurrentViewRoles}
+                                        setHasEdits={setHasEdits}
+                                        className="text-sm"
+                                    />
+                                </AccordionItem>
+                            </Accordion>
                             <div className="flex flex-row gap-2 justify-between w-full pt-4">
                                 <Button
                                     color="primary"
