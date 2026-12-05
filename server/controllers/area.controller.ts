@@ -177,9 +177,9 @@ export async function patchArea(
 ): Promise<TArea | null> {
     const Areas = mongoose.model("Area", Area);
 
-    const original_area = await Areas.findOne({ uuid: area_uuid });
+    const old_area = await Areas.findOne({ uuid: area_uuid });
 
-    const updated_area = await Areas.findOneAndUpdate(
+    const area = await Areas.findOneAndUpdate(
         { uuid: area_uuid },
         {
             // Updates the partial change
@@ -187,35 +187,38 @@ export async function patchArea(
         },
         { returnDocument: "after" },
     );
+
+    if (!area || !old_area) {
+        return null;
+    }
+
+    const old_equipment = new Set(old_area.equipment);
+    const updated_equipment = new Set(area.equipment);
     if (
-        updated_area &&
+        // If equipment has changed or
+        old_equipment.symmetricDifference(updated_equipment).size != 0 ||
         // If any data related to area instances changes,
         // refresh instance items
-        (partial_area.reservable !== undefined ||
-            partial_area.name ||
-            partial_area.available_to ||
-            partial_area.visible_to ||
-            partial_area.required_certifications)
+        partial_area.reservable !== undefined ||
+        partial_area.name !== undefined ||
+        partial_area.available_to !== undefined ||
+        partial_area.visible_to !== undefined ||
+        partial_area.required_certifications !== undefined
     ) {
-        refreshAreaItem(updated_area);
-    }
-    if (original_area && updated_area) {
-        const equipment_to_update = new Set(updated_area.equipment).union(
-            new Set(original_area.equipment),
-        );
-        console.log("Refreshing machines from area update");
+        refreshAreaItem(area, old_area);
+
+        const equipment_to_update = old_equipment.union(updated_equipment);
         const Machines = mongoose.model("Machine", Machine);
         for (const e of equipment_to_update) {
             const machine = await Machines.findOne({
                 uuid: e,
             });
             if (machine) {
-                console.log("Refreshing", machine.uuid);
-                refreshMachineItems(machine, machine.instances);
+                refreshMachineItems(machine, machine, machine.instances);
             }
         }
     }
-    return updated_area;
+    return area;
 }
 
 /**
@@ -250,47 +253,98 @@ export async function updateAreaStatus(
     );
 }
 
+// Simple default name for an area reservation
+const defaultName = (area: TArea) => `${area.name}: Reservation`;
+
 /**
  * Create linked item for an area
  * @param area The entire area object
  * @param statuses The list of instances
  */
-export async function refreshAreaItem(area: TArea) {
+export async function refreshAreaItem(
+    area: TArea,
+    old_area: TArea,
+) {
     if (area.reservable) {
         const Inventory = mongoose.model("InventoryItem", InventoryItem);
-        // Delete existing linked item
-        await Inventory.deleteMany({
-            role: ITEM_ROLE.AREA,
+        const old_item = await Inventory.findOne({
             linked_uuid: area.uuid,
         });
-        // Create a linked item for the area
-        const instance_item_data: TInventoryItem = {
-            uuid: crypto.randomUUID(),
-            name: `${area.name}: Reservation`,
-            long_name: `Reserve the entire area.`,
+        const added_available = new Set(area.available_to).difference(
+                new Set(old_area.available_to),
+            );
+            const removed_available = new Set(
+                old_area.available_to,
+            ).difference(new Set(area.available_to));
+            const available_to =
+                area.available_to === null
+                    ? area.available_to
+                    : Array.from(
+                          new Set(old_item?.available_to)
+                              .difference(removed_available)
+                              .union(added_available),
+                      );
+
+            const added_visible = new Set(area.visible_to).difference(
+                new Set(old_area.visible_to),
+            );
+            const removed_visible = new Set(old_area.visible_to).difference(
+                new Set(area.visible_to),
+            );
+            const visible_to =
+                area.visible_to === null
+                    ? area.visible_to
+                    : Array.from(
+                          new Set(old_item?.visible_to)
+                              .difference(removed_visible)
+                              .union(added_visible),
+                      );
+        const updated_data: Partial<TInventoryItem> = {
             role: ITEM_ROLE.AREA,
-            linked_uuid: area.uuid,
-            quantity: 1,
-            available: area.reservable ? 1 : 0,
-            access_type: ITEM_ACCESS_TYPE.CHECKOUT_IN_SPACE,
-            locations: [
-                {
-                    area: area.uuid,
-                },
-            ],
             required_certifications: area.required_certifications,
-            available_to: area.available_to,
-            visible_to: area.visible_to,
+            available_to: available_to,
+            visible_to: visible_to,
+            name:
+                old_item?.name === defaultName(old_area)
+                    ? defaultName(area)
+                    : undefined,
         };
-        new Inventory(instance_item_data).save();
+        if (!old_item) {
+            // Create a linked item for the area
+            await Inventory.create({
+                uuid: crypto.randomUUID(),
+                name: defaultName(area),
+                long_name: `Reserve the entire area.`,
+                linked_uuid: area.uuid,
+                quantity: 1,
+                available: 1,
+                access_type: ITEM_ACCESS_TYPE.CHECKOUT_IN_SPACE,
+                locations: [
+                    {
+                        area: area.uuid,
+                    },
+                ],
+                ...updated_data,
+            });
+        } else {
+            // Update existing item
+            await Inventory.updateOne(
+                { uuid: old_item.uuid },
+                { $set: updated_data },
+            );
+        }
     } else if (area.reservable === false) {
-        // If the area is no longer reservable, delete
-        // linked instance items
+        // If the area is no longer reservable, hide
+        // linked instance items so as to not lose their information
         const Inventory = mongoose.model("InventoryItem", InventoryItem);
-        await Inventory.deleteMany({
-            role: ITEM_ROLE.AREA,
-            linked_uuid: area.uuid,
-        });
+        await Inventory.updateOne(
+            {
+                linked_uuid: area.uuid,
+            },
+            {
+                $set: { role: ITEM_ROLE.HIDDEN },
+            },
+        );
     }
 }
 

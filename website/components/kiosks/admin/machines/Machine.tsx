@@ -33,7 +33,7 @@ import {
     UserCircleIcon,
 } from "@heroicons/react/24/outline";
 import CertificationTag from "../certifications/CertificationTag";
-import ReservableConfirmationModal from "./ReservableConfirmationModal";
+import MachineReservationModal from "./MachineReservationModal";
 import RequiredCertsModal from "../certifications/RequiredCertsModal";
 import DeleteModal from "../../../DeleteModal";
 import { Link } from "react-router-dom";
@@ -320,10 +320,9 @@ export default function Machine({
                                     </div>
                                 }
                             />
-                            <ReservableConfirmationModal
+                            <MachineReservationModal
                                 key={"machineReservableModal-" + machine.uuid}
                                 machine={machine}
-                                reservable={machine.reservable ?? false}
                                 isOpen={reservableModal}
                                 onOpenChange={reservableModalOpenChange}
                                 patchMutation={patchMutation}

@@ -82,11 +82,11 @@ export const InventoryItemSchema = Joi.object<TInventoryItem>({
     required_certifications: Joi.array()
         .items(RequiredCertificateSchema)
         .optional(),
-    audit_logs: Joi.array()
-        .items(InventoryAuditSchema)
-        .optional(),
+    audit_logs: Joi.array().items(InventoryAuditSchema).optional(),
     available_to: Joi.array().items(Joi.string()).optional().allow(null),
     visible_to: Joi.array().items(Joi.string()).optional().allow(null),
+    kit_contents: Joi.array().items(Joi.string()).optional(),
+    parent_kit: Joi.string().optional().allow(""),
 });
 
 export const InventoryItemOptional = InventoryItemSchema.fork(

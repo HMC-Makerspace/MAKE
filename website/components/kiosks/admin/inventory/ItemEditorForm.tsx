@@ -2,7 +2,7 @@ import {
     addToast,
     Button,
     ButtonGroup,
-    Checkbox,
+    closeToast,
     Divider,
     Form,
     Input,
@@ -11,13 +11,10 @@ import {
     Textarea,
     Tooltip,
 } from "@heroui/react";
-import { Select, SelectSection, SelectItem } from "@heroui/select";
-import { Accordion, AccordionItem } from "@heroui/accordion";
+import { Select, SelectItem } from "@heroui/select";
 import clsx from "clsx";
 import {
     InventoryItemUUID,
-    ItemQuantity,
-    TInventoryItemLocation,
     TInventoryItem,
     ITEM_ROLE,
     ITEM_ACCESS_TYPE,
@@ -26,9 +23,14 @@ import {
 } from "../../../../../common/inventory";
 import React, { useState } from "react";
 import axios from "axios";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { TCertification } from "common/certification";
-import { TrashIcon } from "@heroicons/react/24/outline";
+import {
+    CheckIcon,
+    MinusIcon,
+    TrashIcon,
+    XMarkIcon,
+} from "@heroicons/react/24/outline";
 import {
     BookmarkIcon,
     UserIcon,
@@ -92,6 +94,8 @@ const patchItem = async ({
 const deleteItem = async ({ item_uuid }: { item_uuid: string }) => {
     return (await axios.delete(`/api/v3/inventory/${item_uuid}`)).data;
 };
+
+const UNCHANGEABLE_ROLES = [ITEM_ROLE.MACHINE, ITEM_ROLE.AREA, ITEM_ROLE.KIT];
 
 export default function ItemEditorForm({
     item,
@@ -195,9 +199,13 @@ export default function ItemEditorForm({
                 visible_to: item.visible_to || [],
                 quantity: quantity,
                 available: available,
-                audit_logs: [{
-                    timestamp: Date.now() / 1000
-                }, ...item.audit_logs ?? []]
+                audit_logs: [
+                    {
+                        timestamp: Date.now() / 1000,
+                    },
+                    ...(item.audit_logs ?? []),
+                ],
+                linked_uuid: item.linked_uuid,
             };
 
             // Reset the mutation (clears any previous errors)
@@ -213,17 +221,9 @@ export default function ItemEditorForm({
 
     const [hasEdits, setHasEdits] = useState(false);
 
-    // A function that wraps a setter to also update the hasEdits state
-    // const wrapEdit = (fn: (arg0: any) => void) => {
-    //     return (value: any) => {
-    //         fn(value);
-    //         setHasEdits(true);
-    //     };
-    // };
-
     const defaultEdit = () => setHasEdits(true);
 
-    const patchMutation = function (successExtras: () => void) {
+    const patchMutation = function (successExtras: (toastID: string) => void) {
         return useMutation({
             mutationFn: patchItem,
             onSuccess: (obj: TInventoryItem) => {
@@ -234,8 +234,11 @@ export default function ItemEditorForm({
                         return old.map((i) => (i.uuid === obj.uuid ? obj : i));
                     },
                 );
-
-                successExtras();
+                const toast = addToast({
+                    title: `Successfully ${isNew ? "created" : "updated"} item${isMultiple ? "s" : ""}`,
+                    color: "success",
+                });
+                successExtras(toast ?? "");
             },
             onError: (error) => {
                 alert(`Error: ${error.message}`);
@@ -278,14 +281,18 @@ export default function ItemEditorForm({
     const locationEditorMutation = patchMutation(() =>
         setLocationEditorOpen(false),
     );
-    const inventoryAuditMutation = patchMutation(() => {
-        setInvAuditOpen(false)
+    const inventoryAuditMutation = patchMutation((toast) => {
+        setInvAuditOpen(false);
+        closeToast(toast); // remove previous toast
         addToast({
             title: "Successfully audited item",
             color: "success",
         });
     });
     const kitEditorMutation = patchMutation(() => setKitEditorOpen(false));
+    const kitContentMutation = patchMutation((toast) => {
+        closeToast(toast); // remove previous toast
+    });
 
     const [isNumericQuantity, setQtype] = React.useState<boolean>(
         item.quantity >= 0,
@@ -401,7 +408,9 @@ export default function ItemEditorForm({
                                     placeholder={placeholder("Quantity")}
                                     isDisabled={isDisabled}
                                     isRequired
-                                    defaultValue={item.quantity}
+                                    defaultValue={
+                                        isDisabled ? undefined : item.quantity
+                                    }
                                     onValueChange={defaultEdit}
                                     minValue={0}
                                     variant="faded"
@@ -508,7 +517,10 @@ export default function ItemEditorForm({
                                       : [item.role]
                             }
                             onSelectionChange={defaultEdit}
-                            isDisabled={isDisabled}
+                            isDisabled={
+                                isDisabled ||
+                                UNCHANGEABLE_ROLES.includes(item.role)
+                            }
                             isRequired
                             disallowEmptySelection
                             selectionMode={"single"}
@@ -518,7 +530,7 @@ export default function ItemEditorForm({
                             labelPlacement="inside"
                             // Base classes
                             classNames={{
-                                value: "text-default-500 min-h-[48px] content-center",
+                                value: "text-default-500 min-h-[48px] content-center capitalize",
                             }}
                             renderValue={(selectedKeys) => {
                                 if (
@@ -536,49 +548,35 @@ export default function ItemEditorForm({
                             }}
                             showScrollIndicators={false}
                         >
-                            <SelectItem
-                                key={ITEM_ROLE.MATERIAL}
-                                textValue={"Material"}
-                            >
-                                <span className="flex gap-2 items-center">
-                                    <ItemRoleIcon role={ITEM_ROLE.MATERIAL} />
-                                    Material
-                                </span>
-                            </SelectItem>
-                            <SelectItem key={ITEM_ROLE.TOOL} textValue={"Tool"}>
-                                <span className="flex gap-2 items-center">
-                                    <ItemRoleIcon role={ITEM_ROLE.TOOL} />
-                                    Tool
-                                </span>
-                            </SelectItem>
-                            <SelectItem
-                                key={ITEM_ROLE.MACHINE}
-                                textValue={"Machine"}
-                                isReadOnly
-                                className="text-default-400"
-                            >
-                                <span className="flex gap-2 items-center">
-                                    <ItemRoleIcon role={ITEM_ROLE.MACHINE} />
-                                    Machine
-                                </span>
-                            </SelectItem>
-                            <SelectItem
-                                key={ITEM_ROLE.AREA}
-                                textValue={"Area"}
-                                isReadOnly
-                                className="text-default-400"
-                            >
-                                <span className="flex gap-2 items-center">
-                                    <ItemRoleIcon role={ITEM_ROLE.AREA} />
-                                    Area
-                                </span>
-                            </SelectItem>
-                            <SelectItem key={ITEM_ROLE.KIT} textValue={"Kit"}>
-                                <span className="flex gap-2 items-center">
-                                    <ItemRoleIcon role={ITEM_ROLE.KIT} />
-                                    Kit
-                                </span>
-                            </SelectItem>
+                            {(Object.values(ITEM_ROLE) as string[]).map(
+                                (role) => {
+                                    const unchangable =
+                                        role !== ITEM_ROLE.KIT &&
+                                        UNCHANGEABLE_ROLES.includes(
+                                            role as ITEM_ROLE,
+                                        );
+                                    return (
+                                        <SelectItem
+                                            key={role}
+                                            textValue={role}
+                                            isReadOnly={unchangable}
+                                        >
+                                            <span
+                                                className={clsx(
+                                                    "flex gap-2 items-center capitalize",
+                                                    unchangable &&
+                                                        "text-default-400",
+                                                )}
+                                            >
+                                                <ItemRoleIcon
+                                                    role={role as ITEM_ROLE}
+                                                />
+                                                {role}
+                                            </span>
+                                        </SelectItem>
+                                    );
+                                },
+                            )}
                         </Select>
                     </div>
                     <div className="grid grid-cols-2 w-full gap-4 col-span-full">
@@ -644,52 +642,71 @@ export default function ItemEditorForm({
                         }}
                     />
 
-                    <div className="flex flex-row items-center">
-                        <Textarea
-                            type="text"
-                            label="Parent Kit"
-                            name="parent_kit"
-                            placeholder={placeholder("No parent kit")}
-                            isDisabled={true}
-                            defaultValue={parent_kit?.name}
-                            minRows={1}
-                            variant="faded"
+                    {item.role === ITEM_ROLE.KIT ? (
+                        <Button
+                            variant="flat"
                             color="primary"
-                            size="md"
-                            classNames={{
-                                input: clsx([
-                                    "placeholder:text-default-500",
-                                    "placeholder:italic",
-                                    "text-default-700",
-                                ]),
-                            }}
-                        />
-
-                        <Tooltip
-                            content="View parent kit"
-                            className="w-fit p-2"
-                            delay={500}
-                            closeDelay={150}
+                            onPress={() => !isNew && setKitEditorOpen(true)}
                             isDisabled={isDisabled}
+                            className={clsx(isNew && "opacity-disabled")}
+                            data-hover={!isNew && !isDisabled}
                         >
-                            <Button
-                                isIconOnly
-                                size="lg"
+                            <div className="flex-1"></div>
+                            <div className="flex-1 justify-center">
+                                Kit Contents
+                            </div>
+                            <div className="flex-1 flex gap-2 items-center justify-end">
+                                <BriefcaseIcon className="ml-4 size-7" />
+                                {item.kit_contents?.length ?? 0}
+                            </div>
+                        </Button>
+                    ) : (
+                        <div className="flex flex-row items-center">
+                            <Textarea
+                                type="text"
+                                label="Parent Kit"
+                                name="parent_kit"
+                                placeholder={placeholder("No parent kit")}
+                                isDisabled={true}
+                                defaultValue={parent_kit?.name}
+                                minRows={1}
+                                variant="faded"
                                 color="primary"
-                                variant="flat"
-                                isDisabled={isDisabled || !item.parent_kit}
-                                onPress={() =>
-                                    setSelectedItem(
-                                        new Set([item.parent_kit ?? ""]),
-                                    )
-                                }
-                                className="ml-2"
+                                size="md"
+                                classNames={{
+                                    input: clsx([
+                                        "placeholder:text-default-500",
+                                        "placeholder:italic",
+                                        "text-default-700",
+                                    ]),
+                                }}
+                            />
+
+                            <Tooltip
+                                content="View parent kit"
+                                className="w-fit p-2"
+                                delay={500}
+                                closeDelay={150}
+                                isDisabled={isDisabled}
                             >
-                                <MagnifyingGlassIcon className="size-6" />{" "}
-                                {/* haha eyecon */}
-                            </Button>
-                        </Tooltip>
-                    </div>
+                                <Button
+                                    isIconOnly
+                                    size="lg"
+                                    color="primary"
+                                    variant="flat"
+                                    isDisabled={isDisabled || !item.parent_kit}
+                                    onPress={() =>
+                                        setSelectedItem(
+                                            new Set([item.parent_kit ?? ""]),
+                                        )
+                                    }
+                                    className="ml-2"
+                                >
+                                    <MagnifyingGlassIcon className="size-6" />{" "}
+                                </Button>
+                            </Tooltip>
+                        </div>
+                    )}
 
                     <Divider className="hidden sm:block h-[1px] bg-default-400" />
                     <Textarea
@@ -789,7 +806,11 @@ export default function ItemEditorForm({
                                 data-hover={!isNew && !isDisabled}
                             >
                                 <GlobeAmericasIcon className="size-7" />
-                                {item.locations?.length ?? 0}
+                                {isDisabled ? (
+                                    <MinusIcon className="size-5 -ml-1.5 -mr-1" />
+                                ) : (
+                                    (item.locations?.length ?? 0)
+                                )}
                             </Button>
                         </Tooltip>
 
@@ -816,7 +837,11 @@ export default function ItemEditorForm({
                                 data-hover={!isNew && !isDisabled}
                             >
                                 <BookmarkIcon className="size-7" />
-                                {mergedReqCerts.length}
+                                {isDisabled ? (
+                                    <MinusIcon className="size-5 -ml-1.5 -mr-1" />
+                                ) : (
+                                    mergedReqCerts.length
+                                )}
                             </Button>
                         </Tooltip>
 
@@ -843,7 +868,16 @@ export default function ItemEditorForm({
                                 data-hover={!isNew && !isDisabled}
                             >
                                 <UserIcon className="size-7" />
-                                {item.available_to?.length ?? 0}
+                                {item.available_to &&
+                                item.available_to.length > 0 ? (
+                                    item.available_to.length
+                                ) : item.available_to ? (
+                                    <XMarkIcon className="size-5 -ml-1.5 -mr-1" />
+                                ) : isDisabled ? (
+                                    <MinusIcon className="size-5 -ml-1.5 -mr-1" />
+                                ) : (
+                                    <CheckIcon className="size-5 -ml-1.5 -mr-1" />
+                                )}
                             </Button>
                         </Tooltip>
 
@@ -870,40 +904,18 @@ export default function ItemEditorForm({
                                 data-hover={!isNew && !isDisabled}
                             >
                                 <EyeIcon className="size-7" />
-                                {item.visible_to?.length ?? 0}
+                                {item.visible_to &&
+                                item.visible_to.length > 0 ? (
+                                    item.visible_to.length
+                                ) : item.visible_to ? (
+                                    <XMarkIcon className="size-5 -ml-1.5 -mr-1" />
+                                ) : isDisabled ? (
+                                    <MinusIcon className="size-5 -ml-1.5 -mr-1" />
+                                ) : (
+                                    <CheckIcon className="size-5 -ml-1.5 -mr-1" />
+                                )}
                             </Button>
                         </Tooltip>
-
-                        {item.role == ITEM_ROLE.KIT && (
-                            <Tooltip
-                                content={
-                                    isNew
-                                        ? "Create the item first, before editing kit contents."
-                                        : "Kit Contents"
-                                }
-                                className="w-fit p-2"
-                                delay={500}
-                                closeDelay={150}
-                                isDisabled={isDisabled}
-                            >
-                                <Button
-                                    // variant="flat"
-                                    color="primary"
-                                    onPress={() =>
-                                        !isNew && setKitEditorOpen(true)
-                                    }
-                                    // isIconOnly
-                                    isDisabled={isDisabled}
-                                    className={
-                                        isNew ? "opacity-disabled px-2" : "px-2"
-                                    }
-                                    data-hover={!isNew && !isDisabled}
-                                >
-                                    <BriefcaseIcon className="size-7" />
-                                    {item.kit_contents?.length ?? 0}
-                                </Button>
-                            </Tooltip>
-                        )}
                         {/* </div> */}
                     </ButtonGroup>
                 </div>
@@ -922,7 +934,9 @@ export default function ItemEditorForm({
                                 ? "Create Item"
                                 : isMultiple
                                   ? "Apply Batch Edit"
-                                  : "Update Item"}
+                                  : hasEdits
+                                    ? "Save"
+                                    : "Saved"}
                         </Button>
                         <Button
                             isIconOnly
@@ -997,7 +1011,7 @@ export default function ItemEditorForm({
                 isOpen={kitEditorOpen}
                 onOpenChange={setKitEditorOpen}
                 kitPatchMutation={kitEditorMutation}
-                contentPatchMutation={kitEditorMutation}
+                contentPatchMutation={kitContentMutation}
                 setSelectedItem={setSelectedItem}
             />
         </>

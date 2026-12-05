@@ -144,9 +144,7 @@ export default function MachineStatus({
     }
     const max_count = 24; // best limit for display purposes
 
-    // const [isOpen, setIsOpen] = useState(false);
-
-    const { isOpen, onOpenChange, onOpen, onClose } = useDisclosure();
+    const { isOpen, onOpenChange, onOpen } = useDisclosure();
 
     return (
         <>
@@ -179,10 +177,10 @@ export default function MachineStatus({
                         <div
                             className={clsx("text-secondary-400", "flex gap-1")}
                         >
-                            Reserved:
+                            Available:
                             <span>
                                 {
-                                    machine.instances.filter((l) => l.reserved)
+                                    machine.instances.filter((l) => !l.reserved)
                                         .length
                                 }
                             </span>

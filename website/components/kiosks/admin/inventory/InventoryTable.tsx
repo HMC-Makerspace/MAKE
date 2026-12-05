@@ -1,7 +1,6 @@
 import {
     Input,
     Selection,
-    SortDescriptor,
     Button,
     DropdownTrigger,
     Dropdown,
@@ -11,7 +10,6 @@ import {
     Tooltip,
     useDisclosure,
 } from "@heroui/react";
-import { useInfiniteScroll } from "@heroui/use-infinite-scroll";
 import {
     MagnifyingGlassIcon as SearchIcon,
     ChevronDownIcon,
@@ -28,13 +26,11 @@ import MAKETable from "../../../Table";
 import Fuse from "fuse.js";
 import React from "react";
 import { TUser, TUserRole } from "common/user";
-import { TCertification, TRequiredCertificate } from "common/certification";
+import { TCertification } from "common/certification";
 import { TRestockRequest } from "../../../../../common/restock";
 import { API_SCOPE } from "../../../../../common/global.ts";
 import { mergeRequiredCerts, verifyScopes, convertTimestampToDate } from "../../../../utils.tsx";
 import clsx from "clsx";
-import CertificationTag from "../certifications/CertificationTag";
-import { UserRoleChip } from "../../../user/UserRoleChip.tsx";
 import { TArea } from "common/area";
 import ItemLocationChip from "./ItemLocationChip";
 import ItemRoleIcon from "./ItemRoleIcon";
@@ -97,6 +93,7 @@ export default function InventoryTable({
     editable = false,
     emptyContent,
     onCreate = undefined,
+    showHidden = false,
 }: {
     requestingUser?: TUser;
     scopes?: API_SCOPE[];
@@ -119,6 +116,7 @@ export default function InventoryTable({
     emptyContent?: string;
     editable?: boolean;
     onCreate?: (state: boolean) => void;
+    showHidden?: boolean;
 }) {
     // The set of columns that are visible
     const [visibleColumns, setVisibleColumns] = React.useState<Selection>(
@@ -155,6 +153,12 @@ export default function InventoryTable({
             tempInventory = fuse.search(search).map((result) => result.item);
         } else {
             tempInventory = inventory;
+        }
+        // Remove hidden items as necessary
+        if (!showHidden) {
+            tempInventory = tempInventory.filter(
+                (f) => f.role !== ITEM_ROLE.HIDDEN,
+            );
         }
         // All items are shown if either all or no locations are selected
         if (searchableLocations === "all") {
@@ -498,9 +502,12 @@ export default function InventoryTable({
                     ),
                     access_type: (i) => (
                         <div className="text-default-700 bg-default-200 p-2 rounded-md flex justify-center align-center">
-                            {ITEM_ACCESS_DESCRIPTORS.find(
-                                (descriptor) => descriptor.type === i.access_type
-                            )?.label}
+                            {
+                                ITEM_ACCESS_DESCRIPTORS.find(
+                                    (descriptor) =>
+                                        descriptor.type === i.access_type,
+                                )?.label
+                            }
                         </div>
                     ),
                     keywords: (i) => i.keywords?.join(", "),

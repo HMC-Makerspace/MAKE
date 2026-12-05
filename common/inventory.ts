@@ -41,6 +41,7 @@ export enum ITEM_ROLE {
     KIT = "kit",
     MACHINE = "machine",
     AREA = "area",
+    HIDDEN = "hidden", // For items that are deprecated in some way
 }
 
 /**

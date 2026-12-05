@@ -5,6 +5,7 @@ import {
     RadioIcon,
     MapPinIcon,
     QuestionMarkCircleIcon,
+    EyeSlashIcon,
 } from "@heroicons/react/24/outline";
 import { ITEM_ROLE } from "../../../../../common/inventory";
 
@@ -23,6 +24,8 @@ export default function ItemRoleIcon({ role }: { role: ITEM_ROLE }) {
     }
     if (role === ITEM_ROLE.AREA) {
         return <MapPinIcon className="size-6" />;
+    } else if (role === ITEM_ROLE.HIDDEN) {
+        return <EyeSlashIcon className="size-6" />;
     } else {
         return <QuestionMarkCircleIcon className="size-6" />;
     }

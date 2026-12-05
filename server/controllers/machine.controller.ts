@@ -10,7 +10,7 @@ import mongoose from "mongoose";
 import { getUser } from "./user.controller";
 import { verifyRequest } from "./verify.controller";
 import { InventoryItem } from "models/inventory.model";
-import { ITEM_ROLE } from "common/inventory";
+import { ITEM_ROLE, TInventoryItem } from "common/inventory";
 import { Area } from "models/area.model";
 
 /**
@@ -205,6 +205,8 @@ export async function patchMachine(
     partial_machine: Partial<TMachine>,
 ): Promise<TMachine | null> {
     const Machines = mongoose.model("Machine", Machine);
+
+    const old_machine = await Machines.findOne({ uuid: machine_uuid });
     
     const updated_machine = await Machines.findOneAndUpdate(
         { uuid: machine_uuid },
@@ -216,16 +218,21 @@ export async function patchMachine(
     );
     if (
         updated_machine &&
+        old_machine &&
         // If any data related to machine instances changes,
         // refresh instance items
         (partial_machine.reservable !== undefined ||
-            partial_machine.name ||
-            partial_machine.available_to ||
-            partial_machine.visible_to ||
-            partial_machine.reservation_type ||
-            partial_machine.required_certifications)
+            partial_machine.name !== undefined ||
+            partial_machine.available_to !== undefined ||
+            partial_machine.visible_to !== undefined ||
+            partial_machine.reservation_type !== undefined ||
+            partial_machine.required_certifications !== undefined)
     ) {
-        refreshMachineItems(updated_machine, updated_machine.instances);
+        refreshMachineItems(
+            old_machine,
+            updated_machine,
+            updated_machine.instances,
+        );
     }
     return updated_machine;
 }
@@ -241,6 +248,7 @@ export async function setMachineInstances(
     instances: TMachineInstance[],
 ): Promise<TMachine | null> {
     const Machines = mongoose.model("Machine", Machine);
+    const old_machine = await Machines.findOne({ uuid: machine_uuid });
     // If the machine exists, update it and return it
     const machine = await Machines.findOneAndUpdate(
         { uuid: machine_uuid },
@@ -268,12 +276,15 @@ export async function setMachineInstances(
         { returnDocument: "after" },
     );
 
-    if (!machine) return null;
+    if (!machine || !old_machine) return null;
 
-    refreshMachineItems(machine, instances);
+    refreshMachineItems(old_machine, machine, instances);
 
     return machine;
 }
+
+const defaultName = (machine: TMachine, i: number) =>
+    `${machine.name} ${i + 1}`;
 
 /**
  * Create linked items for a machine
@@ -281,6 +292,7 @@ export async function setMachineInstances(
  * @param statuses The list of instances
  */
 export async function refreshMachineItems(
+    old_machine: TMachine,
     machine: TMachine,
     instances: TMachineInstance[],
 ) {
@@ -290,42 +302,124 @@ export async function refreshMachineItems(
         const areas_with_machine = await Areas.find({
             equipment: machine.uuid,
         });
-        const locations = areas_with_machine.map((a) => ({
-            area: a.uuid,
-        }));
+        const area_uuids = new Set(areas_with_machine.map((a) => a.uuid));
+
         const Inventory = mongoose.model("InventoryItem", InventoryItem);
-        // Delete existing linked items
-        await Inventory.deleteMany({
-            role: ITEM_ROLE.MACHINE,
-            linked_uuid: machine.uuid,
-        });
-        // Create a linked item for each instance
-        instances.forEach((instance, i) => {
-            const name = instance.name || machine.name + ` ${i + 1}`;
-            const instance_item_data = {
-                uuid: instance.uuid, // Same UUID as the instance
-                name: name,
-                long_name: `Instance ${name} of machine ${machine.name}`,
-                role: ITEM_ROLE.MACHINE,
+
+        console.log("Hiding instances of", machine.uuid, area_uuids);
+
+        // Mark old instances as hidden
+        await Inventory.updateMany(
+            {
                 linked_uuid: machine.uuid,
-                quantity: 1,
-                available: instance.reserved ? 0 : 1,
+            },
+            {
+                role: ITEM_ROLE.HIDDEN,
+            },
+        );
+
+        // Create a linked item for each instance
+        for (const [i, instance] of instances.entries()) {
+            console.log("Modifying instance:", i, instance);
+            const old_instance = await Inventory.findOne({
+                uuid: instance.uuid,
+                linked_uuid: machine.uuid,
+            });
+            console.log("Old instance:", old_instance);
+            const old_area_uuids = new Set(
+                old_instance?.locations.map((loc) => loc.area),
+            );
+            const new_areas = area_uuids.difference(old_area_uuids);
+            console.log("new areas:", new_areas);
+
+            const added_available = new Set(machine.available_to).difference(
+                new Set(old_machine.available_to),
+            );
+            const removed_available = new Set(
+                old_machine.available_to,
+            ).difference(new Set(machine.available_to));
+            const available_to =
+                machine.available_to === null
+                    ? machine.available_to
+                    : Array.from(
+                          new Set(old_instance?.available_to ?? machine.available_to)
+                              .difference(removed_available)
+                              .union(added_available),
+                      );
+
+            const added_visible = new Set(machine.visible_to).difference(
+                new Set(old_machine.visible_to),
+            );
+            const removed_visible = new Set(old_machine.visible_to).difference(
+                new Set(machine.visible_to),
+            );
+            const visible_to =
+                machine.visible_to === null
+                    ? machine.visible_to
+                    : Array.from(
+                          new Set(old_instance?.visible_to ?? machine.visible_to)
+                              .difference(removed_visible)
+                              .union(added_visible),
+                      );
+
+            const updated_data: Partial<TInventoryItem> = {
+                role: ITEM_ROLE.MACHINE,
                 access_type: machine.reservation_type,
-                locations: locations,
                 required_certifications: machine.required_certifications,
-                available_to: machine.available_to,
-                visible_to: machine.visible_to,
+                available_to: available_to,
+                visible_to: visible_to,
+                name:
+                    old_instance?.name === defaultName(old_machine, i)
+                        ? defaultName(machine, i)
+                        : undefined,
+                locations: old_instance?.locations,
             };
-            new Inventory(instance_item_data).save();
-        });
+            // Keep old areas as-is, in case they were modified
+            const old_location_data =
+                old_instance?.locations.filter((a) => area_uuids.has(a.area)) ??
+                [];
+            const new_location_data = Array.from(new_areas).map((uuid) => ({
+                area: uuid,
+            }));
+            updated_data.locations = [
+                ...old_location_data,
+                ...new_location_data,
+            ];
+            console.log("Updated data:", updated_data);
+            if (!old_instance) {
+                console.log("Creating!");
+                // Create a linked item for the area
+                await Inventory.create({
+                    ...updated_data,
+                    uuid: instance.uuid,
+                    name: defaultName(machine, i),
+                    long_name: `Instance ${i + 1} of machine ${machine.name}`,
+                    linked_uuid: machine.uuid,
+                    quantity: 1,
+                    available: 1,
+                    access_type: machine.reservation_type,
+                });
+            } else {
+                console.log("Updating");
+                // Update existing item
+                await Inventory.updateOne(
+                    { uuid: instance.uuid },
+                    { $set: updated_data },
+                );
+            }
+        }
     } else if (machine.reservable === false) {
-        // If the machine is no longer reservable, delete all
-        // linked instance items
+        // If the machine is no longer reservable, hide all
+        // linked instance items (but don't delete them)
         const Inventory = mongoose.model("InventoryItem", InventoryItem);
-        await Inventory.deleteMany({
-            role: ITEM_ROLE.MACHINE,
-            linked_uuid: machine.uuid,
-        });
+        await Inventory.updateMany(
+            {
+                linked_uuid: machine.uuid,
+            },
+            {
+                role: ITEM_ROLE.HIDDEN,
+            },
+        );
     }
 }
 

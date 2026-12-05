@@ -167,7 +167,7 @@ app.get("/api/v3/csrf-token", (req, res) => {
 });
 
 app.use("/api/v3/certification", certificationRoutes);
-app.use(csrfSynchronisedProtection);
+// app.use(csrfSynchronisedProtection);
 
 // API Routes
 app.use("/api/v3/area", areaRoutes);

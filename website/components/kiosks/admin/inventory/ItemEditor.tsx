@@ -58,30 +58,6 @@ export default function ItemEditor({
                 onUpdate={onUpdate}
                 setSelectedItem={setSelectedItem}
             />
-            <motion.div
-                initial={{
-                    opacity:
-                        item.role === ITEM_ROLE.MACHINE ||
-                        item.role === ITEM_ROLE.AREA
-                            ? 100
-                            : 0,
-                }}
-                animate={{
-                    opacity:
-                        item.role === ITEM_ROLE.MACHINE ||
-                        item.role === ITEM_ROLE.AREA
-                            ? 100
-                            : 0,
-                }}
-                className={clsx(
-                    "absolute w-fit p-8 h-fit bg-primary-200/20 m-auto",
-                    "top-0 bottom-0 left-0 right-0 rounded-xl flex gap-1",
-                    "items-center justify-center font-semibold",
-                    "text-default-foreground pointer-events-none",
-                )}
-            >
-                Edit this item in its associated kiosk
-            </motion.div>
         </div>
     );
 }

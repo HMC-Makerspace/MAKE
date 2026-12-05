@@ -222,6 +222,7 @@ export default function EditStatusModal({
                     );
                 },
             );
+            setLocalInstances(obj.instances);
             addToast({
                 title: `Successfully updated machine status`,
                 color: "success",
@@ -248,7 +249,7 @@ export default function EditStatusModal({
             // Run the mutation
             updateMutation.mutate({
                 machine_uuid: machine.uuid,
-                instances: localInstances,
+                instances: localInstances.toSorted((a, b) => a.uuid.localeCompare(b.uuid))
             });
         },
         [hasEdits, updateMutation, localInstances],
@@ -335,17 +336,28 @@ export default function EditStatusModal({
                                             className="p-2 min-w-fit sm:w-1/3"
                                             isLoading={false}
                                             onPress={() => {
-                                                setLocalInstances([
+                                                let baseNum = 1;
+                                                while (
+                                                    localInstances.some(
+                                                        (i) =>
+                                                            i.uuid ===
+                                                            `${machine.uuid}-instance-${baseNum}`,
+                                                    )
+                                                ) {
+                                                    baseNum++;
+                                                }
+                                                let newInstances = [
                                                     ...localInstances,
                                                     {
-                                                        uuid: `${machine.uuid}-instance-${localInstances.length}`,
+                                                        uuid: `${machine.uuid}-instance-${baseNum}`,
                                                         status: MACHINE_STATUS_TYPE.ONLINE,
                                                         reserved:
                                                             machine.reservable
                                                                 ? false
                                                                 : undefined,
                                                     },
-                                                ]); // add an empty instance
+                                                ];
+                                                setLocalInstances(newInstances); // add an empty instance
                                                 setHasEdits(true);
                                             }}
                                         >

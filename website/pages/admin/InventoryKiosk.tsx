@@ -130,12 +130,7 @@ export default function InventoryKiosk() {
                     roles={roles}
                     areas={areas}
                     items={inventory}
-                    isDisabled={
-                        !isNewItem &&
-                        (!item ||
-                            item.role === ITEM_ROLE.MACHINE ||
-                            item.role === ITEM_ROLE.AREA)
-                    }
+                    isDisabled={!isNewItem && !item}
                     isNew={isNewItem}
                     onUpdate={() => setIsNewItem(false)}
                     setSelectedItem={onSelectionChange}
@@ -154,6 +149,7 @@ export default function InventoryKiosk() {
                     showsKitContents={true}
                     editable
                     onCreate={setIsNewItem}
+                    showHidden
                 />
             </div>
         </AdminLayout>

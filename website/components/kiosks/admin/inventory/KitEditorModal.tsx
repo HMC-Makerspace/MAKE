@@ -9,7 +9,7 @@ import {
 } from "@heroui/react";
 import { EyeIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 
-import React from "react";
+import React, { Key } from "react";
 import { UseMutationResult } from "@tanstack/react-query";
 import clsx from "clsx";
 
@@ -106,11 +106,10 @@ export default function KitEditorModal<
     );
 
     function wrapEdit( i: number ) {
-        return (val: any) => {
+        return (val: Key | null) => {
             let oldContent = currentContents[i];
             currentContents[i] = val as InventoryItemUUID;
             setCurrentContents([...currentContents]); // update the instance list
-
             // if not being set for the first time
             if (oldContent != "") {
                 removedContents.push(oldContent); // old item has been removed from the kit
