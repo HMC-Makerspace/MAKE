@@ -215,7 +215,7 @@ export function AvailableToRolesModal<T extends Available>({
     isOpen,
     onOpenChange,
     patchMutation,
-    parentKitAcroles,
+    parentKitAccessRoles,
 }: {
     element: T;
     roles: TUserRole[];
@@ -231,7 +231,7 @@ export function AvailableToRolesModal<T extends Available>({
             };
         }
     >;
-    parentKitAcroles?: UserRoleUUID[] | null;
+    parentKitAccessRoles?: UserRoleUUID[] | null;
 }) {
     return (<RequiredRolesModal
         type="available_to"
@@ -240,7 +240,7 @@ export function AvailableToRolesModal<T extends Available>({
         isOpen={isOpen}
         onOpenChange={onOpenChange}
         patchMutation={patchMutation}
-        parentKitRoles={parentKitAcroles}
+        parentKitRoles={parentKitAccessRoles}
     ></RequiredRolesModal>);
 }
 
@@ -250,7 +250,7 @@ export function VisibleToRolesModal<T extends Visible>({
     isOpen,
     onOpenChange,
     patchMutation,
-    parentKitVwroles,
+    parentKitViewRoles,
 }: {
     element: T;
     roles: TUserRole[];
@@ -266,7 +266,7 @@ export function VisibleToRolesModal<T extends Visible>({
             };
         }
     >;
-    parentKitVwroles?: UserRoleUUID[] | null;
+    parentKitViewRoles?: UserRoleUUID[] | null;
 }) {
     return (<RequiredRolesModal
         type="visible_to"
@@ -275,24 +275,24 @@ export function VisibleToRolesModal<T extends Visible>({
         isOpen={isOpen}
         onOpenChange={onOpenChange}
         patchMutation={patchMutation}
-        parentKitRoles={parentKitVwroles}
+        parentKitRoles={parentKitViewRoles}
     ></RequiredRolesModal>);
 }
 
 export function EditAuthrolesModal({
     isOpen,
     onOpenChange,
-    setVwrolesOpen,
-    setAcrolesOpen,
-    numVwroles,
-    numAcroles,
+    setViewRolesOpen,
+    setAccessRolesOpen,
+    numViewRoles,
+    numAccessRoles,
 }: {
     isOpen: boolean;
     onOpenChange: (isOpen: boolean) => void;
-    setVwrolesOpen: (value: React.SetStateAction<boolean>) => void;
-    setAcrolesOpen: (value: React.SetStateAction<boolean>) => void;
-    numVwroles: number;
-    numAcroles: number;
+    setViewRolesOpen: (value: React.SetStateAction<boolean>) => void;
+    setAccessRolesOpen: (value: React.SetStateAction<boolean>) => void;
+    numViewRoles: number;
+    numAccessRoles: number;
 }) {
     return (
         <Modal
@@ -317,10 +317,10 @@ export function EditAuthrolesModal({
                             >
                                 <Button
                                     color="primary"
-                                    onPress={() => {onClose(); setAcrolesOpen(true);}}
+                                    onPress={() => {onClose(); setAccessRolesOpen(true);}}
                                 >
                                     <KeyIcon className="size-5" />
-                                    {numAcroles}
+                                    {numAccessRoles}
                                 </Button>
                             </Tooltip>
 
@@ -332,10 +332,10 @@ export function EditAuthrolesModal({
                             >
                                 <Button
                                     color="primary"
-                                    onPress={() => {onClose(); setVwrolesOpen(true);}}
+                                    onPress={() => {onClose(); setViewRolesOpen(true);}}
                                 >
                                     <EyeIcon className="size-5" />
-                                    {numVwroles}
+                                    {numViewRoles}
                                 </Button>
                             </Tooltip>
                         </div>

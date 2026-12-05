@@ -263,8 +263,8 @@ export default function ItemEditorForm({
     });
 
     const [reqcertsOpen, setReqcertsOpen] = React.useState<boolean>(false); // whether reqcerts edit modal is open
-    const [acrolesOpen, setAcrolesOpen] = React.useState<boolean>(false); // whether accessor roles edit modal is open
-    const [vwrolesOpen, setVwrolesOpen] = React.useState<boolean>(false); // whether viewer roles edit modal is open
+    const [accessRolesOpen, setAccessRolesOpen] = React.useState<boolean>(false); // whether accessor roles edit modal is open
+    const [viewRolesOpen, setViewRolesOpen] = React.useState<boolean>(false); // whether viewer roles edit modal is open
     const [locationEditorOpen, setLocationEditorOpen] =
         React.useState<boolean>(false); // whether location editor modal is open
     const [invAuditOpen, setInvAuditOpen] = React.useState<boolean>(false); // whether new inventory audit modal is open
@@ -273,8 +273,8 @@ export default function ItemEditorForm({
     const [rolesOpen, setRolesOpen] = React.useState<boolean>(false); // whether gen auth role edit modal is open
 
     const reqcertsMutation = patchMutation(() => setReqcertsOpen(false));
-    const acrolesMutation = patchMutation(() => setAcrolesOpen(false));
-    const vwrolesMutation = patchMutation(() => setVwrolesOpen(false));
+    const accessRolesMutation = patchMutation(() => setAccessRolesOpen(false));
+    const viewRolesMutation = patchMutation(() => setViewRolesOpen(false));
     const locationEditorMutation = patchMutation(() =>
         setLocationEditorOpen(false),
     );
@@ -293,8 +293,8 @@ export default function ItemEditorForm({
 
     const parent_kit = items.find(i => i.uuid == item.parent_kit);
     const mergedReqCerts = mergeRequiredCerts(item.required_certifications || [], parent_kit?.required_certifications || []);
-    const mergedAcroles = mergeAuthRoles(item.available_to, parent_kit?.available_to);
-    const mergedVwroles = mergeAuthRoles(item.visible_to, parent_kit?.visible_to);
+    const mergedAccessRoles = mergeAuthRoles(item.available_to, parent_kit?.available_to);
+    const mergedViewRoles = mergeAuthRoles(item.visible_to, parent_kit?.visible_to);
 
     return (
         <>
@@ -844,7 +844,7 @@ export default function ItemEditorForm({
                                 data-hover={!isNew && !isDisabled}
                             >
                                 <UserIcon className="size-7" />
-                                {mergeAuthRoles(mergedAcroles, mergedVwroles)?.length ?? 0}
+                                {mergeAuthRoles(mergedAccessRoles, mergedViewRoles)?.length ?? 0}
                             </Button>
                         </Tooltip>
 
@@ -926,22 +926,22 @@ export default function ItemEditorForm({
                 patchMutation={reqcertsMutation}
             />
             <AvailableToRolesModal
-                key={"acroleauth-" + item.uuid}
+                key={"accessroleauth-" + item.uuid}
                 element={item}
                 roles={roles}
-                isOpen={acrolesOpen}
-                onOpenChange={setAcrolesOpen}
-                patchMutation={acrolesMutation}
-                parentKitAcroles={parent_kit?.available_to}
+                isOpen={accessRolesOpen}
+                onOpenChange={setAccessRolesOpen}
+                patchMutation={accessRolesMutation}
+                parentKitAccessRoles={parent_kit?.available_to}
             />
             <VisibleToRolesModal
-                key={"vwroleauth-" + item.uuid}
+                key={"viewroleauth-" + item.uuid}
                 element={item}
                 roles={roles}
-                isOpen={vwrolesOpen}
-                onOpenChange={setVwrolesOpen}
-                patchMutation={vwrolesMutation}
-                parentKitVwroles={parent_kit?.visible_to}
+                isOpen={viewRolesOpen}
+                onOpenChange={setViewRolesOpen}
+                patchMutation={viewRolesMutation}
+                parentKitViewRoles={parent_kit?.visible_to}
             />
             <ItemLocationModal
                 key={"locedit-" + item.uuid}
@@ -978,10 +978,10 @@ export default function ItemEditorForm({
                 key={"kitefdssffdsdit-" + item.uuid}
                 isOpen={rolesOpen}
                 onOpenChange={setRolesOpen}
-                setVwrolesOpen={setVwrolesOpen}
-                setAcrolesOpen={setAcrolesOpen}
-                numVwroles={mergedVwroles.length}
-                numAcroles={mergedAcroles.length}
+                setViewRolesOpen={setViewRolesOpen}
+                setAccessRolesOpen={setAccessRolesOpen}
+                numViewRoles={mergedViewRoles.length}
+                numAccessRoles={mergedAccessRoles.length}
             />
         </>
     );

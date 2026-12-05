@@ -231,14 +231,14 @@ export default function WorkshopTable({
         onOpenChange: certsOnOpenChange,
     } = useDisclosure();
     const {
-        isOpen: acrolesIsOpen,
-        onOpen: acrolesOnOpen,
-        onOpenChange: acrolesOnOpenChange,
+        isOpen: accessRolesIsOpen,
+        onOpen: accessRolesOnOpen,
+        onOpenChange: accessRolesOnOpenChange,
     } = useDisclosure();
     const {
-        isOpen: vwrolesIsOpen,
-        onOpen: vwrolesOnOpen,
-        onOpenChange: vwrolesOnOpenChange,
+        isOpen: viewRolesIsOpen,
+        onOpen: viewRolesOnOpen,
+        onOpenChange: viewRolesOnOpenChange,
     } = useDisclosure();
 
     return (
@@ -479,7 +479,7 @@ export default function WorkshopTable({
                                     }
                                     onPress={() => {
                                         setSelectedWorkshop(workshop);
-                                        acrolesOnOpen();
+                                        accessRolesOnOpen();
                                     }}
                                 />
                             </div>
@@ -494,7 +494,7 @@ export default function WorkshopTable({
                                     }
                                     onPress={() => {
                                         setSelectedWorkshop(workshop);
-                                        vwrolesOnOpen();
+                                        viewRolesOnOpen();
                                     }}
                                 />
                             </div>
@@ -595,19 +595,19 @@ export default function WorkshopTable({
                         patchMutation={patchMutation}
                     />
                     <AvailableToRolesModal
-                        key={`${selectedWorkshop.uuid}-acroles`}
+                        key={`${selectedWorkshop.uuid}-accessroles`}
                         element={selectedWorkshop}
                         roles={roles}
-                        isOpen={acrolesIsOpen}
-                        onOpenChange={acrolesOnOpenChange}
+                        isOpen={accessRolesIsOpen}
+                        onOpenChange={accessRolesOnOpenChange}
                         patchMutation={patchMutation}
                     />
                     <VisibleToRolesModal
-                        key={`${selectedWorkshop.uuid}-vwroles`}
+                        key={`${selectedWorkshop.uuid}-viewroles`}
                         element={selectedWorkshop}
                         roles={roles}
-                        isOpen={vwrolesIsOpen}
-                        onOpenChange={vwrolesOnOpenChange}
+                        isOpen={viewRolesIsOpen}
+                        onOpenChange={viewRolesOnOpenChange}
                         patchMutation={patchMutation}
                     />
                 </>

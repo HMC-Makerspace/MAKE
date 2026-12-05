@@ -111,16 +111,16 @@ export async function validateCheckout(
             uuid: item.parent_kit
         });
 
-        const mergedAcroles = mergeAuthRoles(item.available_to, parent_kit?.available_to);
+        const mergedAccessRoles = mergeAuthRoles(item.available_to, parent_kit?.available_to);
         const mergedCerts = mergeRequiredCerts(item.required_certifications || [], parent_kit?.required_certifications || []);
 
         // For each item being checked out, verify that the user
         // has authorized roles and required certs as needed
         if (
-            mergedAcroles !== null &&
-            mergedAcroles !== undefined
+            mergedAccessRoles !== null &&
+            mergedAccessRoles !== undefined
         ) {
-            if (mergedAcroles.length === 0) {
+            if (mergedAccessRoles.length === 0) {
                 // No user roles are authorized
                 return {
                     status: CHECKOUT_VALIDATION.MISSING_ROLE,
@@ -128,7 +128,7 @@ export async function validateCheckout(
                 };
             }
             if (
-                !mergedAcroles.some((r) =>
+                !mergedAccessRoles.some((r) =>
                     user.active_roles.some((log) => log.role_uuid === r),
                 )
             ) {

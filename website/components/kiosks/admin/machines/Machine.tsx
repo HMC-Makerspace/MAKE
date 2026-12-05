@@ -90,15 +90,15 @@ export default function Machine({
     } = useDisclosure();
 
     const {
-        isOpen: acroleModal,
-        onOpenChange: acroleModalOpenChange,
-        onOpen: acroleModalOpen,
+        isOpen: accessRoleModal,
+        onOpenChange: accessRoleModalOpenChange,
+        onOpen: accessRoleModalOpen,
     } = useDisclosure();
 
     const {
-        isOpen: vwroleModal,
-        onOpenChange: vwroleModalOpenChange,
-        onOpen: vwroleModalOpen,
+        isOpen: viewRoleModal,
+        onOpenChange: viewRoleModalOpenChange,
+        onOpen: viewRoleModalOpen,
     } = useDisclosure();
 
     const {
@@ -388,7 +388,7 @@ export default function Machine({
                             color="warning"
                             className="w-full px-2"
                             startContent={<UserCircleIcon className="size-7" />}
-                            onPress={acroleModalOpen}
+                            onPress={accessRoleModalOpen}
                         >
                             Accessor Roles
                             {machine.available_to
@@ -399,7 +399,7 @@ export default function Machine({
                             color="warning"
                             className="w-full px-2"
                             startContent={<EyeIcon className="size-7" />}
-                            onPress={vwroleModalOpen}
+                            onPress={viewRoleModalOpen}
                         >
                             Viewer Roles
                             {machine.visible_to
@@ -416,15 +416,15 @@ export default function Machine({
                         <AvailableToRolesModal
                             element={machine}
                             roles={roles}
-                            isOpen={acroleModal}
-                            onOpenChange={acroleModalOpenChange}
+                            isOpen={accessRoleModal}
+                            onOpenChange={accessRoleModalOpenChange}
                             patchMutation={patchMutation}
                         />
                         <VisibleToRolesModal
                             element={machine}
                             roles={roles}
-                            isOpen={vwroleModal}
-                            onOpenChange={vwroleModalOpenChange}
+                            isOpen={viewRoleModal}
+                            onOpenChange={viewRoleModalOpenChange}
                             patchMutation={patchMutation}
                         />
                     </div>
