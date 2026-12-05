@@ -362,87 +362,94 @@ export default function CertificationsPage() {
                             )}
                     </CardBody>
                     <CardFooter className="flex flex-col gap-2 overflow-visible">
-                        {cert?.documents && cert.documents.length > 0 && (
-                            <Tooltip
-                                isDisabled={hasPrereqs}
-                                content={"Missing prerequisites!"}
-                                color="primary"
-                                showArrow
-                            >
+                        <div className={clsx(
+                            "w-full flex gap-2",
+                            "mt-auto relative justify-center",
+                        )}>
+                            {activeCert && (
                                 <div
                                     className={clsx(
-                                        "w-full bg-content2 rounded-lg flex flex-wrap gap-2",
-                                        "p-4 mt-auto relative justify-center",
+                                        "p-3 m-auto flex gap-2 bg-success-300/80 border-3 rounded-lg",
+                                        "border-success-300 text-success-foreground font-medium",
+                                        "absolute -top-[3.75rem]",
                                     )}
                                 >
-                                    {activeCert && (
-                                        <div
-                                            className={clsx(
-                                                "p-3 flex gap-2 bg-success-300/80 border-3 rounded-lg",
-                                                "border-success-300 text-success-foreground font-medium",
-                                                "absolute -top-[3.75rem]",
-                                            )}
-                                        >
-                                            {activeCert.timestamp_expires ? (
-                                                <>
-                                                    <div className="font-semibold w-full">
-                                                        Level {activeCert.level}{" "}
-                                                        Certified for:
-                                                    </div>
-                                                    <div className="whitespace-nowrap">
-                                                        {activeValidTime}
-                                                    </div>
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <div className="font-semibold w-full">
-                                                        Passed Level{" "}
-                                                        {activeCert.level}:
-                                                    </div>
-                                                    <div className="whitespace-nowrap">
-                                                        {convertTimestampToDate(
-                                                            activeCert.timestamp_granted,
-                                                        )}
-                                                    </div>
-                                                </>
-                                            )}
-                                        </div>
+                                    {activeCert.timestamp_expires ? (
+                                        <>
+                                            <div className="font-semibold w-full">
+                                                Level {activeCert.level}{" "}
+                                                Certified for:
+                                            </div>
+                                            <div className="whitespace-nowrap">
+                                                {activeValidTime}
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <div className="font-semibold w-full">
+                                                Passed Level{" "}
+                                                {activeCert.level}:
+                                            </div>
+                                            <div className="whitespace-nowrap">
+                                                {convertTimestampToDate(
+                                                    activeCert.timestamp_granted,
+                                                )}
+                                            </div>
+                                        </>
                                     )}
-                                    {cert?.documents?.map((doc, i) => {
-                                        let docHref = hasPrereqs
-                                            ? doc.link
-                                            : "";
-                                        docHref = docHref.replace(
-                                            "{{name}}",
-                                            encodeURI(self?.name || ""),
-                                        );
-                                        docHref = docHref.replace(
-                                            "{{college_id}}",
-                                            encodeURI(self?.college_id || ""),
-                                        );
-                                        docHref = docHref.replace(
-                                            "{{email}}",
-                                            encodeURI(self?.email || ""),
-                                        );
-                                        return (
-                                            <Button
-                                                key={`cert-${cert.uuid}-doc-${i}`}
-                                                color="primary"
-                                                variant="shadow"
-                                                className="w-full font-medium"
-                                                size="lg"
-                                                as={Link}
-                                                target="_blank"
-                                                isDisabled={!hasPrereqs}
-                                                to={docHref}
-                                            >
-                                                {doc.name}
-                                            </Button>
-                                        );
-                                    })}
                                 </div>
-                            </Tooltip>
-                        )}
+                            )}
+                        
+                            {cert?.documents && cert.documents.length > 0 && (
+                                <Tooltip
+                                    isDisabled={hasPrereqs}
+                                    content={"Missing prerequisites!"}
+                                    color="primary"
+                                    showArrow
+                                >
+                                    <div
+                                        className={clsx(
+                                            "w-full bg-content2 rounded-lg flex flex-wrap gap-2",
+                                            "p-4 relative justify-center",
+                                        )}
+                                    >
+                                        
+                                        {cert?.documents?.map((doc, i) => {
+                                            let docHref = hasPrereqs
+                                                ? doc.link
+                                                : "";
+                                            docHref = docHref.replace(
+                                                "{{name}}",
+                                                encodeURI(self?.name || ""),
+                                            );
+                                            docHref = docHref.replace(
+                                                "{{college_id}}",
+                                                encodeURI(self?.college_id || ""),
+                                            );
+                                            docHref = docHref.replace(
+                                                "{{email}}",
+                                                encodeURI(self?.email || ""),
+                                            );
+                                            return (
+                                                <Button
+                                                    key={`cert-${cert.uuid}-doc-${i}`}
+                                                    color="primary"
+                                                    variant="shadow"
+                                                    className="w-full font-medium"
+                                                    size="lg"
+                                                    as={Link}
+                                                    target="_blank"
+                                                    isDisabled={!hasPrereqs}
+                                                    to={docHref}
+                                                >
+                                                    {doc.name}
+                                                </Button>
+                                            );
+                                        })}
+                                    </div>
+                                </Tooltip>
+                            )}
+                        </div>
                     </CardFooter>
                 </Card>
             </div>
