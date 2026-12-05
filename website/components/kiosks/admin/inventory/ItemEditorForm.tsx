@@ -975,7 +975,7 @@ export default function ItemEditorForm({
                 setSelectedItem={setSelectedItem}
             />
             <EditAuthrolesModal
-                key={"kitefdssffdsdit-" + item.uuid}
+                key={"authrolesedit-" + item.uuid}
                 isOpen={rolesOpen}
                 onOpenChange={setRolesOpen}
                 setViewRolesOpen={setViewRolesOpen}
