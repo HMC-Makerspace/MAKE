@@ -20,7 +20,7 @@ export default function UserInfo({
     user?: TUser;
     user_uuid?: UserUUID;
     roles: TUserRole[];
-    certs?: TCertification[];
+    certs: TCertification[];
     className?: string;
     size?: "sm" | "md" | "lg";
     isLoading?: boolean;
@@ -149,6 +149,7 @@ export default function UserInfo({
                         ? "No active certifications"
                         : "Certifications"
                 }
+                showOnHover={true}
             />
             {endContent}
         </div>

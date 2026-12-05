@@ -520,6 +520,7 @@ export default function RestockTable({
                                                     restock.requesting_user,
                                             )}
                                             roles={roles}
+                                            certs={certs}
                                             popoverPlacement="bottom"
                                             className="w-full justify-start"
                                             isIconOnly={isMobile ? true : false}
@@ -539,6 +540,7 @@ export default function RestockTable({
                                                             user_uuid,
                                                     )}
                                                     roles={roles}
+                                                    certs={certs}
                                                     popoverPlacement="bottom"
                                                     className="justify-start sm:flex-grow"
                                                     isIconOnly={

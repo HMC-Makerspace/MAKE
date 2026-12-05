@@ -359,6 +359,7 @@ export default function WorkshopTable({
                                                 (u) => u.uuid === instructor,
                                             )}
                                             roles={roles}
+                                            certs={certs}
                                             color="secondary"
                                         />
                                     ))}
@@ -376,6 +377,7 @@ export default function WorkshopTable({
                                                                 instructor,
                                                         )}
                                                         roles={roles}
+                                                        certs={certs}
                                                     />
                                                 ),
                                             )}

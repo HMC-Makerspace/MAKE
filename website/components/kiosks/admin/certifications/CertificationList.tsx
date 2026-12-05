@@ -3,9 +3,11 @@ import {
     TCertification,
     TRequiredCertificate,
 } from "common/certification";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import CertificationTag from "./CertificationTag";
 import clsx from "clsx";
+import { Tooltip } from "@heroui/react";
+import { relativeTimestampToString } from "../../../../utils";
 
 export function CertificationList({
     size,
@@ -14,6 +16,7 @@ export function CertificationList({
     max = 3,
     anchor = false,
     placeholder,
+    showOnHover = false,
 }: {
     size: "sm" | "md" | "lg" | "xl";
     certifications: TCertification[];
@@ -21,6 +24,7 @@ export function CertificationList({
     max?: number;
     anchor?: boolean;
     placeholder?: React.ReactNode;
+    showOnHover?: boolean;
 }) {
     const filteredCerts = useMemo(
         () =>
@@ -66,24 +70,58 @@ export function CertificationList({
         ) : (
             placeholder
         );
+    
+    const initialTimestamp = useMemo(() => Date.now(), []);
+
+    const activeValidTime = useCallback((cert: TCertification & {listItem: TCertificate}) =>
+        cert &&
+        cert.listItem &&
+        cert.listItem.timestamp_expires &&
+        relativeTimestampToString(
+            cert.listItem.timestamp_expires - initialTimestamp / 1000,
+        ).split(", ")[0]
+    , [initialTimestamp]);
+
+    const isUserCert = (value: any): value is TCertification & {listItem: TCertificate} =>
+        "listItem" in value && "level" in value.listItem;
+
+    const isReqCert = (value: any): value is TCertification & {listItem: TRequiredCertificate} =>
+        "listItem" in value && "required_level" in value.listItem;
+
+    const certTag = useCallback((cert: TCertification & {listItem: TCertificate | TRequiredCertificate}) => {
+        return (
+            <CertificationTag
+                key={cert.uuid}
+                cert_uuid={cert.uuid}
+                certifications={certifications}
+                level={isUserCert(cert) ? cert.listItem.level : isReqCert(cert) ? cert.listItem.required_level : undefined}
+                anchor={anchor}
+                size={size == "sm" || size == "md" ? "sm" : undefined}
+            />
+        );
+    }, []);
+
+    const getCertTag = useCallback((cert: TCertification & {listItem: TCertificate | TRequiredCertificate}) => {
+        if (showOnHover && isUserCert(cert)) {
+            return (
+                <Tooltip
+                    content={`Valid for${cert.seconds_valid_for ? " " + activeValidTime(cert) : "ever"}`}
+                    className="w-fit p-2"
+                    delay={500}
+                    closeDelay={150}
+                >
+                    <div>{certTag(cert)}</div>
+                </Tooltip>
+            );
+        } else {
+            return certTag(cert);
+        }
+    }, [initialTimestamp]);
 
     if (size === "sm") {
         return (
             <div className="flex flex-row flex-wrap items-center">
-                {filteredCerts.slice(0, max).map((cert) => (
-                    <CertificationTag
-                        key={cert.uuid}
-                        cert_uuid={cert.uuid}
-                        certifications={certifications}
-                        level={
-                            "required_level" in cert.listItem
-                                ? cert.listItem.required_level
-                                : cert.listItem.level
-                        }
-                        anchor={anchor}
-                        size="sm"
-                    />
-                ))}
+                {filteredCerts.slice(0, max).map(getCertTag)}
                 {filteredCerts.length > max && (
                     <span className="pl-1 text-medium">
                         +{filteredCerts.length - max}
@@ -98,20 +136,7 @@ export function CertificationList({
     if (size === "md") {
         return (
             <div className="flex flex-row flex-wrap">
-                {filteredCerts?.map((cert) => (
-                    <CertificationTag
-                        key={cert.uuid}
-                        cert_uuid={cert.uuid}
-                        certifications={certifications}
-                        level={
-                            "required_level" in cert.listItem
-                                ? cert.listItem.required_level
-                                : cert.listItem.level
-                        }
-                        anchor={anchor}
-                        size="sm"
-                    />
-                ))}
+                {filteredCerts?.map(getCertTag)}
                 {filteredCerts.length === 0 && placeholderNode}
             </div>
         );
@@ -128,19 +153,7 @@ export function CertificationList({
                       )
             }
         >
-            {filteredCerts?.map((cert) => (
-                <CertificationTag
-                    key={cert.uuid}
-                    cert_uuid={cert.uuid}
-                    certifications={certifications}
-                    level={
-                        "required_level" in cert.listItem
-                            ? cert.listItem.required_level
-                            : cert.listItem.level
-                    }
-                    anchor={anchor}
-                />
-            ))}
+            {filteredCerts?.map(getCertTag)}
             {filteredCerts.length === 0 && placeholderNode}
         </div>
     );
