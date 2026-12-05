@@ -17,6 +17,7 @@ import {
     MagnifyingGlassIcon as SearchIcon,
     ChevronDownIcon,
     PlusIcon,
+    FlagIcon,
 } from "@heroicons/react/24/outline";
 import {
     ITEM_ACCESS_DESCRIPTORS,
@@ -244,7 +245,6 @@ export default function InventoryTable({
         scopes.length !== 0 &&
         verifyScopes(scopes, [API_SCOPE.CREATE_RESTOCK_FOR_USER]);
     const restockButtonAccess = restockSelfAccess || restockOtherAccess;
-    const hasEditableDropdown = restockButtonAccess || editable;
 
     return (
         <div className="flex flex-col max-h-full overflow-auto w-full">
@@ -338,7 +338,7 @@ export default function InventoryTable({
                             >
                                 <Button
                                     startContent={
-                                        <PlusIcon className="size-6" />
+                                        <FlagIcon className="size-6" />
                                     }
                                     disableAnimation={selectedItem.name === ""}
                                     onPress={() =>
@@ -401,62 +401,85 @@ export default function InventoryTable({
                                 isLoading={isLoading}
                                 isIconOnly
                             />
-                            {hasEditableDropdown && (
+                            {restockButtonAccess && editable ? (
+                                // Both actions available: dropdown
                                 <Dropdown>
                                     <DropdownTrigger>
                                         <Button isIconOnly variant="faded">
-                                            <ChevronDownIcon
-                                                className="size-6"
-                                                color="secondary"
-                                            />
+                                            <ChevronDownIcon className="size-6" />
                                         </Button>
                                     </DropdownTrigger>
                                     <DropdownMenu>
-                                        {[
-                                            ...(restockButtonAccess
-                                                ? [
-                                                      <DropdownItem
-                                                          key="restock"
-                                                          startContent={
-                                                              <PlusIcon className="size-6" />
-                                                          }
-                                                          isDisabled={
-                                                              selectedItem.name ===
-                                                              ""
-                                                          }
-                                                          onPress={
-                                                              restockOnOpen
-                                                          }
-                                                          description={
-                                                              selectedItem.name ===
-                                                              ""
-                                                                  ? "Select an item to restock"
-                                                                  : undefined
-                                                          }
-                                                      >
-                                                          Restock
-                                                      </DropdownItem>,
-                                                  ]
-                                                : []),
-                                            ...(editable
-                                                ? [
-                                                      <DropdownItem
-                                                          key="create"
-                                                          color="primary"
-                                                          startContent={
-                                                              <PlusIcon className="size-6" />
-                                                          }
-                                                          isDisabled={isLoading}
-                                                          onPress={createItem}
-                                                          className="bg-primary text-primary-foreground"
-                                                      >
-                                                          Create
-                                                      </DropdownItem>,
-                                                  ]
-                                                : []),
-                                        ]}
+                                        <DropdownItem
+                                            key="restock"
+                                            startContent={
+                                                <FlagIcon className="size-6" />
+                                            }
+                                            isDisabled={
+                                                selectedItem.name === ""
+                                            }
+                                            onPress={restockOnOpen}
+                                            description={
+                                                selectedItem.name === ""
+                                                    ? "Select an item to restock"
+                                                    : undefined
+                                            }
+                                        >
+                                            Restock
+                                        </DropdownItem>
+
+                                        <DropdownItem
+                                            key="create"
+                                            color="primary"
+                                            startContent={
+                                                <PlusIcon className="size-6" />
+                                            }
+                                            isDisabled={isLoading}
+                                            onPress={createItem}
+                                            className="bg-primary text-primary-foreground"
+                                        >
+                                            Create
+                                        </DropdownItem>
                                     </DropdownMenu>
                                 </Dropdown>
+                            ) : (
+                                <>
+                                    {/* Only Restock available */}
+                                    {restockButtonAccess && (
+                                        <Tooltip
+                                            content="Select an item to restock"
+                                            color="warning"
+                                            delay={300}
+                                            isDisabled={
+                                                selectedItem.name !== ""
+                                            }
+                                        >
+                                            <Button
+                                                isIconOnly
+                                                variant="faded"
+                                                startContent={
+                                                    <FlagIcon className="size-6" />
+                                                }
+                                                isDisabled={
+                                                    selectedItem.name === ""
+                                                }
+                                                onPress={restockOnOpen}
+                                            />
+                                        </Tooltip>
+                                    )}
+
+                                    {/* Only Create available */}
+                                    {editable && (
+                                        <Button
+                                            isIconOnly
+                                            color="primary"
+                                            isDisabled={isLoading}
+                                            onPress={createItem}
+                                        >
+                                            <PlusIcon className="size-6" />
+                                        </Button>
+                                    )}
+                                </>
                             )}
                         </ButtonGroup>
                     </div>

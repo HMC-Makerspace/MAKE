@@ -72,7 +72,7 @@ export default function InventoryKiosk() {
     });
 
     const [selectedItems, onSelectionChange] = React.useState<Selection>(
-        new Set([""]),
+        new Set(),
     );
 
     const [isNewItem, setIsNewItem] = React.useState<boolean>(false);
@@ -94,7 +94,7 @@ export default function InventoryKiosk() {
 
     const betterSelectionChange = (s: Selection) => {
         if (s === "all") {
-            onSelectionChange(new Set([""]));
+            onSelectionChange(new Set());
         } else {
             const keys = Array.from(s);
             onSelectionChange(new Set([keys[keys.length - 1]]));

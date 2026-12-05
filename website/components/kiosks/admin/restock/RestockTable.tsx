@@ -13,14 +13,14 @@ import {
     ModalFooter,
     ModalHeader,
     Accordion,
-    AccordionItem
+    AccordionItem,
 } from "@heroui/react";
 import {
     ChevronDownIcon,
     ArrowPathRoundedSquareIcon,
     PencilSquareIcon,
     UserPlusIcon,
-    XMarkIcon
+    XMarkIcon,
 } from "@heroicons/react/24/outline";
 import {
     RESTOCK_REQUEST_STATUS,
@@ -47,15 +47,17 @@ import { TInventoryItem } from "common/inventory";
 import { TUser, TUserRole, UserUUID } from "common/user";
 import axios, { AxiosError } from "axios";
 import clsx from "clsx";
+import { useMediaQuery } from "../../../../utils.tsx";
+import { ColumnSelect } from "../../../Table";
 
 const columns = [
-    { name: "UUID", id: "uuid" },
+    // { name: "UUID", id: "uuid" },
     { name: "Requested Time", id: "time_requested" },
     { name: "Requesting User", id: "requesting_user" },
     { name: "Item", id: "item_uuid" },
     { name: "Requested #", id: "quantity_requested" },
     { name: "Reason for Request", id: "reason" },
-    { name: "Current Status", id: "current_status" },
+    { name: "Status", id: "current_status" },
     { name: "Updated Time", id: "time_updated" },
     { name: "Completion Note", id: "completion_note" },
     { name: "Logs", id: "log_button" },
@@ -296,6 +298,20 @@ export default function RestockTable({
         new Set(),
     );
 
+    const isMobile = useMediaQuery("(max-width: 640px)");
+    React.useEffect(() => {
+        if (isMobile) {
+            setVisibleColumns(
+                new Set([
+                    "requesting_user",
+                    "item_uuid",
+                    "current_status",
+                    "log_button",
+                ]),
+            );
+        }
+    }, [isMobile, defaultColumns]);
+
     // The list of items after filtering and sorting
 
     const filteredRestocks = React.useMemo(() => {
@@ -380,7 +396,7 @@ export default function RestockTable({
                         Edit
                     </Button>
                     <Dropdown>
-                        <DropdownTrigger className="hidden sm:flex">
+                        <DropdownTrigger className="flex">
                             <Button
                                 color="default"
                                 endContent={
@@ -388,7 +404,7 @@ export default function RestockTable({
                                 }
                             >
                                 Filter Status
-                                <div className="flex flex-row gap-1 m-2">
+                                <div className="hidden sm:flex flex-row gap-1 m-2">
                                     {statusFilter === "all" ||
                                     statusFilter.size === 0
                                         ? statusOptions.map((status) => (
@@ -428,6 +444,14 @@ export default function RestockTable({
                             ))}
                         </DropdownMenu>
                     </Dropdown>
+
+                    <ColumnSelect
+                        columns={columns}
+                        visibleColumns={visibleColumns}
+                        setVisibleColumns={setVisibleColumns}
+                        isLoading={isLoading}
+                        isIconOnly
+                    />
                 </div>
             </div>
             <MAKETable
@@ -439,6 +463,7 @@ export default function RestockTable({
                 onSelectionChange={setSelectedRestocks}
                 multiSelect={true}
                 emptyContent={"No Restock Requests Found"}
+                showSelectionCheckboxes={isMobile ? false : true}
                 customColumnComponents={{
                     reason: (restock) => (
                         <div className="max-w-[15vw] break-words overflow-auto select-text">
@@ -474,7 +499,10 @@ export default function RestockTable({
                             <Accordion
                                 className="py-0"
                                 itemClasses={{
-                                    trigger: "py-0",
+                                    trigger: clsx(
+                                        "py-0", 
+                                        isMobile ? "gap-1" : "gap-3"
+                                    ),
                                     indicator: clsx(
                                         "size-6",
                                         restock.mailing_list?.length > 0 &&
@@ -494,6 +522,7 @@ export default function RestockTable({
                                             roles={roles}
                                             popoverPlacement="bottom"
                                             className="w-full justify-start"
+                                            isIconOnly={isMobile ? true : false}
                                         />
                                     }
                                     isCompact
@@ -501,7 +530,7 @@ export default function RestockTable({
                                 >
                                     {restock.mailing_list.map((user_uuid) => {
                                         return (
-                                            <div className="pb-1 w-full flex flex-row items-center gap-2">
+                                            <div className="pb-1 w-full flex flex-row items-center gap-1 sm:gap-2 justify-between">
                                                 <UserChip
                                                     user_uuid={user_uuid}
                                                     user={users.find(
@@ -511,7 +540,10 @@ export default function RestockTable({
                                                     )}
                                                     roles={roles}
                                                     popoverPlacement="bottom"
-                                                    className="justify-start flex-grow"
+                                                    className="justify-start sm:flex-grow"
+                                                    isIconOnly={
+                                                        isMobile ? true : false
+                                                    }
                                                 />
                                                 <Button
                                                     isIconOnly
@@ -543,8 +575,9 @@ export default function RestockTable({
                                             startContent={
                                                 <UserPlusIcon className="size-5" />
                                             }
+                                            isIconOnly={isMobile ? true : false}
                                         >
-                                            Add User
+                                            {!isMobile && "Add User"}
                                         </Button>
                                     </div>
                                 </AccordionItem>
@@ -565,8 +598,9 @@ export default function RestockTable({
                         </div>
                     ),
                     current_status: (restock) => (
-                        <div>
+                        <div className='w-full flex-row justify-center items-center'>
                             <RestockType
+                                size={isMobile ? "sm" : "md"}
                                 request_status={restock.current_status}
                             />
                         </div>
