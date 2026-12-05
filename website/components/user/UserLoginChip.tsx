@@ -222,14 +222,15 @@ export function UserLoginChip({
                         )}
                     </Button>
                 </PopoverTrigger>
-                <PopoverContent className="p-2 xl:min-w-[20vw] xl:max-w-[30vw]">
-                    {user_uuid && user && roles && certs && (
+                <PopoverContent className="p-2 max-w-[95vw] xl:min-w-[20vw] xl:max-w-[30vw]">
+                    {user_uuid && user && roles && (
                         <UserInfo
                             user={user}
                             roles={roles}
                             certs={certs}
                             isLoading={rolesLoading}
                             unknownPlaceholders
+                            size="sm"
                         />
                     )}
                     <div className="w-full flex flex-row gap-4 justify-center p-2">

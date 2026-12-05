@@ -410,7 +410,7 @@ export default function EditCertModal({
                                     </PopoverContent>
                                 </Popover>
                             </div>
-                            <div className="flex flex-row justify-between w-full">
+                            <div className="flex flex-row gap-2 justify-between w-full">
                                 <Button
                                     variant="shadow"
                                     type="submit"
