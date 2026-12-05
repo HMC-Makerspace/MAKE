@@ -105,7 +105,7 @@ export function CertificationList({
         if (showOnHover && isUserCert(cert)) {
             return (
                 <Tooltip
-                    content={`Valid for ${activeValidTime(cert)}`}
+                    content={`Valid for${cert.seconds_valid_for ? " " + activeValidTime(cert) : "ever"}`}
                     className="w-fit p-2"
                     delay={500}
                     closeDelay={150}
