@@ -107,7 +107,12 @@ export default function ItemInfo({
                             </div>
 
                             <div
-                                className={`bg-default-200 p-2 h-fit w-full rounded-md flex justify-center whitespace-nowrap, overflow-x-auto ${item_data ? "text-default-700" : "text-default-400"}`}
+                                className={clsx(
+                                    "bg-default-200 p-2 h-fit w-full",
+                                    "rounded-md flex justify-center",
+                                    "whitespace-nowrap overflow-x-auto",
+                                    item_data ? "text-default-700" : "text-default-400",
+                                )}
                             >
                                 {mergedReqCerts.length ==
                                     0 ? (
@@ -135,9 +140,24 @@ export default function ItemInfo({
                                         let itm = inventory.find(a => a.uuid == i);
                                         return (<div className="grid grid-cols-2">
                                             <div className={`bg-default-200 mr-2 p-2 h-full grid w-full rounded-md`}>
-                                                <span className={`h-fit my-auto text-center whitespace-nowrap overflow-x-auto ${item_data ? "text-default-700" : "text-default-400"}`}>{itm?.name}</span>
+                                                <span
+                                                    className={clsx(
+                                                        "h-fit my-auto text-center",
+                                                        "whitespace-nowrap overflow-x-auto",
+                                                        item_data ? "text-default-700" : "text-default-400",
+                                                    )}
+                                                >
+                                                    {itm?.name}
+                                                </span>
                                             </div>
-                                            <div className={`bg-primary p-2 ml-2 h-fit rounded-md text-center whitespace-nowrap overflow-x-auto ${item_data ? "text-default-700" : "text-default-400"}`}>
+                                            <div
+                                                className={clsx(
+                                                    "bg-primary p-2 ml-2 h-fit",
+                                                    "rounded-md text-center",
+                                                    "whitespace-nowrap overflow-x-auto",
+                                                    item_data ? "text-default-700" : "text-default-400",
+                                                )}
+                                            >
                                                 
                                                 <Button
                                                     variant="solid"
@@ -161,7 +181,15 @@ export default function ItemInfo({
                                             </div>
                                         </div>)
                                     })}
-                                </> : <div className={`bg-primary p-2 h-fit w-full rounded-md text-center whitespace-nowrap overflow-x-auto ${item_data ? "text-default-700" : "text-default-400"}`}>
+                                </> :
+                                <div
+                                    className={clsx(
+                                        "bg-primary p-2 h-fit w-full",
+                                        "rounded-md text-center",
+                                        "whitespace-nowrap overflow-x-auto",
+                                        item_data ? "text-default-700" : "text-default-400",
+                                    )}
+                                >
                                     
                                     <Button
                                         variant="solid"
