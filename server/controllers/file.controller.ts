@@ -51,6 +51,22 @@ export async function getFilesByResource(
 }
 
 /**
+ * Get all files excluding a specific resource. This could be, for
+ * example, all uploads excluding user files.
+ * @param resource_uuid The UUID of the workshop to search by
+ * @param resource_type The type of resource to search by
+ * @returns The list of TFile objects uploaded by the user
+ */
+export async function getFilesByType(
+    type: FILE_RESOURCE_TYPE,
+): Promise<TFile[]> {
+    const Files = mongoose.model("File", File);
+    return Files.find({
+        resource_type: type,
+    });
+}
+
+/**
  * Create a new file in the database. If a file with the same UUID already
  * exists, return null.
  * @param file_obj the complete file information
@@ -187,6 +203,97 @@ export async function moveTempFileOnServer(
 }
 
 /**
+ * Add new resources to an associated file in the database by UUID
+ * @param file_uuid the specific file's unique id
+ * @returns The updated file object, or null if the file doesn't exist
+ */
+export async function addResourcesToFile(
+    file_uuid: UUID,
+    resource_uuids: UUID[],
+): Promise<[TFile, { uuid: string }[]] | []> {
+    // find file by uuid
+    const requested_file = await getFile(file_uuid);
+    // if file doesn't exist, return null
+    if (!requested_file) {
+        return [];
+    }
+
+    // Remove the user from the resource_uuid list by filtering them out
+    requested_file.resource_uuid = requested_file.resource_uuid
+        .filter((uuid) => !resource_uuids.includes(uuid))
+        .concat(resource_uuids);
+
+    const resources: { uuid: string }[] = [];
+
+    for (const resource_uuid of resource_uuids) {
+        // If the file exists, remove the file's UUID from the resource's list
+        if (requested_file.resource_type === FILE_RESOURCE_TYPE.USER) {
+            // If the file is a user file, add the file's UUID from the user's file list
+            const Users = mongoose.model("User", User);
+            const user = await Users.findOne({ uuid: resource_uuid });
+            // If the user doesn't exist, throw an error
+            if (!user) {
+                throw new Error("User not found");
+            }
+            // Add the file's UUID from the user's file list and save the user
+            user.files = (user.files ?? [])
+                .filter((file_uuid) => file_uuid !== requested_file.uuid)
+                .concat(requested_file.uuid);
+            resources.push(await user.save());
+        } else if (requested_file.resource_type === FILE_RESOURCE_TYPE.AREA) {
+            // If the file is an area image, add the file's UUID from the area's image list
+            const Areas = mongoose.model("Area", Area);
+            const area = await Areas.findOne({ uuid: resource_uuid });
+            // If the area doesn't exist, throw an error
+            if (!area) {
+                throw new Error("Area not found");
+            }
+            // Add the file's UUID from the area's image list and save the area
+            area.images = (area.images ?? [])
+                .filter((file_uuid) => file_uuid !== requested_file.uuid)
+                .concat(requested_file.uuid);
+            resources.push(await area.save());
+        } else if (
+            requested_file.resource_type === FILE_RESOURCE_TYPE.MACHINE
+        ) {
+            // If the file is a machine image, add the file's UUID from the machine's image list
+            const Machines = mongoose.model("Machine", Machine);
+            const machine = await Machines.findOne({
+                uuid: resource_uuid,
+            });
+            // If the machine doesn't exist, throw an error
+            if (!machine) {
+                throw new Error("Machine not found");
+            }
+            // Add the file's UUID from the machine's image list and save the machine
+            machine.images = (machine.images ?? [])
+                .filter((file_uuid) => file_uuid !== requested_file.uuid)
+                .concat(requested_file.uuid);
+            resources.push(await machine.save());
+        } else if (
+            requested_file.resource_type === FILE_RESOURCE_TYPE.WORKSHOP
+        ) {
+            // If the file is a workshop image, add the file's UUID from the workshop's image list
+            const Workshops = mongoose.model("Workshop", Workshop);
+            const workshop = await Workshops.findOne({
+                uuid: resource_uuid,
+            });
+            // If the workshop doesn't exist, throw an error
+            if (!workshop) {
+                throw new Error("Workshop not found");
+            }
+            // Add the file's UUID from the workshop's image list and save the workshop
+            workshop.images = (workshop.images ?? [])
+                .filter((file_uuid) => file_uuid !== requested_file.uuid)
+                .concat(requested_file.uuid);
+            resources.push(await workshop.save());
+        }
+    }
+    const file = await requested_file.save();
+    return [file, resources];
+}
+
+/**
  * Remove a resource from an associated file in the database by UUID
  * @param file_uuid the specific file's unique id
  * @returns The deleted file object, or null if the file doesn't exist
@@ -298,9 +405,14 @@ export async function deleteFileOnServer(
     error_message: string = "authorized",
 ) {
     const normalizedPath = path.resolve(file_path);
-    const safeRoots = [path.resolve(process.cwd(), "uploads"), path.resolve(process.cwd(), "tmp")];
+    const safeRoots = [
+        path.resolve(process.cwd(), "uploads"),
+        path.resolve(process.cwd(), "tmp"),
+    ];
     const isWithinSafeRoot = safeRoots.some(
-        (root) => normalizedPath === root || normalizedPath.startsWith(root + path.sep),
+        (root) =>
+            normalizedPath === root ||
+            normalizedPath.startsWith(root + path.sep),
     );
 
     if (!isWithinSafeRoot) {

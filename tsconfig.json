@@ -10,9 +10,9 @@
     "outDir": "../website/build",
 
     // Pathing for bun
-    "baseUrl": "server",
     "paths": {
-      "common/*": ["../common/*"],
+      "*": ["./server/*"],
+      "common/*": ["./common/*"],
     },
 
     // Bundler mode

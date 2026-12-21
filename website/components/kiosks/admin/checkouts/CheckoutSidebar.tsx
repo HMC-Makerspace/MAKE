@@ -247,11 +247,7 @@ export default function CheckoutSidebar({
                 "w-full lg:w-[27%] flex-none gap-1 sm:gap-4",
             )}
         >
-            <div
-                className={clsx(
-                    "grow-0 flex flex-col gap-4 w-full",
-                )}
-            >
+            <div className={clsx("grow-0 flex flex-col gap-4 w-full")}>
                 <Form
                     onSubmit={(e) => {
                         e.preventDefault();
@@ -327,9 +323,7 @@ export default function CheckoutSidebar({
                     />
                 </div>
             </div>
-            <div
-                className="hidden sm:flex flex-col gap-4 h-full"
-            >
+            <div className="hidden sm:flex flex-col gap-4 h-full">
                 <div
                     className={clsx(
                         "flex flex-col h-full w-full bg-default-100",
@@ -477,34 +471,31 @@ export default function CheckoutSidebar({
                                 </div>
                             ))}
                         </div>
-                        <div className='w-full py-2'>
+                        <div className="w-full py-2">
                             <CheckoutDateSelect
-                            range={range}
-                            setRange={setRange}
-                            unavailability={unavailability}
-                            isDisabled={!collegeID}
-                            dailyCloseTime={activeSchedule.daily_close_time}
-                            cart={cart}
-                            config={config}
-                            inventory={inventory}
-                            // If any items have a disclaimer, open the disclaimer popup before checkout
-                            onPress={() => {
-                                itemsWithDisclaimers.length > 0
-                                    ? checkoutDisclaimerOnOpen()
-                                    : submitCheckout();
-                            }}
-                            isLoading={createMutation.isPending}
-                            
-                        />
-                        <CheckoutDisclaimerModal
-                            type="checkout"
-                            items={itemsWithDisclaimers}
-                            onSubmit={submitCheckout}
-                            isOpen={checkoutDisclaimerOpen}
-                            onOpenChange={checkoutDisclaimerOpenChange}
-                        />
+                                range={range}
+                                setRange={setRange}
+                                unavailability={unavailability}
+                                isDisabled={!collegeID}
+                                dailyCloseTime={activeSchedule.daily_close_time}
+                                cart={cart}
+                                inventory={inventory}
+                                // If any items have a disclaimer, open the disclaimer popup before checkout
+                                onPress={() => {
+                                    itemsWithDisclaimers.length > 0
+                                        ? checkoutDisclaimerOnOpen()
+                                        : submitCheckout();
+                                }}
+                                isLoading={createMutation.isPending}
+                            />
+                            <CheckoutDisclaimerModal
+                                type="checkout"
+                                items={itemsWithDisclaimers}
+                                onSubmit={submitCheckout}
+                                isOpen={checkoutDisclaimerOpen}
+                                onOpenChange={checkoutDisclaimerOpenChange}
+                            />
                         </div>
-                        
                     </PopoverContent>
                 </Popover>
             </div>

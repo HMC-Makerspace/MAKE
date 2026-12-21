@@ -29,7 +29,6 @@ import {
     zonedDateTimeToTimestamp,
 } from "../../../../utils.tsx";
 import WorkshopPeopleModal from "./WorkshopPeopleModal.tsx";
-import WorkshopImagesModal from "./WorkshopImagesModal.tsx";
 import WorkshopEditModal from "./WorkshopEditModal.tsx";
 import RequiredCertsModal from "../certifications/RequiredCertsModal.tsx";
 import { UUID } from "common/global.ts";
@@ -39,6 +38,8 @@ import { now } from "@internationalized/date";
 import { useConfig } from "../../../../queries/useConfig.tsx";
 import { RequiredRolesModal } from "../../../RequiredRoles.tsx";
 import DeleteModal from "../../../DeleteModal";
+import { FILE_RESOURCE_TYPE } from "../../../../../common/file.ts";
+import { ImageUploadModal } from "../../../ImageUploadModal.tsx";
 
 // TODO-
 // [] FIX TIME
@@ -593,11 +594,11 @@ export default function WorkshopTable({
                         isOpen={peopleIsOpen}
                         onOpenChange={peopleOnOpenChange}
                     />
-                    <WorkshopImagesModal
-                        key={`${selectedWorkshop.uuid}-images`}
-                        workshop={selectedWorkshop}
+                    <ImageUploadModal
                         isOpen={imagesIsOpen}
                         onOpenChange={imagesOnOpenChange}
+                        resource_type={FILE_RESOURCE_TYPE.WORKSHOP}
+                        resource_uuid={selectedWorkshop.uuid}
                     />
                     <WorkshopEditModal
                         key={`${selectedWorkshop.uuid}-edit`}

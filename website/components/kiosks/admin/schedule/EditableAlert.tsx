@@ -113,6 +113,7 @@ export default function EditableAlert({
                                                 Scheduled Date Range
                                             </div>
                                         }
+                                        // @ts-ignore its the same type
                                         value={
                                             alert.timestamp_start &&
                                             alert.timestamp_end
