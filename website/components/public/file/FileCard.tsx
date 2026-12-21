@@ -26,6 +26,7 @@ import { UUID } from "../../../../common/global.ts";
 import { relativeTimestampToString } from "../../../utils";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import { motion } from "motion/react";
+import { useState } from "react";
 
 // Get icon per extension, or a default icon.
 function iconForExtension(extension: string) {
@@ -119,6 +120,7 @@ export default function FileCard({
 }) {
     const extension = file.name.split(".").at(-1)?.toLowerCase();
     const icon = iconForExtension(extension || "");
+    const [skeleton, showSkeleton] = useState(true);
     return (
         <div className="relative">
             <Card
@@ -143,7 +145,9 @@ export default function FileCard({
                 {!icon ? (
                     nativeImg ? (
                         <div className={isSelected ? "opacity-disabled" : ""}>
-                            <Skeleton className="absolute size-full flex"></Skeleton>
+                            {skeleton && (
+                                <Skeleton className="absolute size-full flex" />
+                            )}
                             <img
                                 alt={file.name}
                                 src={`/api/v3/file/download/${file.uuid}`}
@@ -151,6 +155,7 @@ export default function FileCard({
                                     "absolute object-cover size-full",
                                 )}
                                 loading="lazy"
+                                onLoad={() => showSkeleton(false)}
                             />
                         </div>
                     ) : (
