@@ -1,5 +1,5 @@
 import { FILE_RESOURCE_TYPE, TFile } from "common/file";
-import { API_SCOPE } from "common/global";
+import { API_SCOPE, UUID } from "common/global";
 import {
     ErrorResponse,
     FORBIDDEN_ERROR,
@@ -17,6 +17,8 @@ import {
     moveTempFileOnServer,
     deleteFilesOnServer,
     removeResourcesFromFile,
+    getFilesByType,
+    addResourcesToFile,
 } from "controllers/file.controller";
 import { verifyRequest } from "controllers/verify.controller";
 import { NextFunction, Request, Response, Router } from "express";
@@ -49,6 +51,14 @@ type FileResponse = Response<TFile | ErrorResponse>;
 type FilesResponse = Response<TFile[] | ErrorResponse>;
 type FilesUploadResponse = Response<
     { files: TFile[]; upload_errors: string[] } | ErrorResponse
+>;
+type AddResourceRequest = Request<
+    [string, string],
+    {},
+    { resource_uuids: UUID[] }
+>;
+type AddResourceResponse = Response<
+    { file: TFile; resource?: { uuid: UUID } } | ErrorResponse
 >;
 
 const UPLOAD_PATH = process.env.FILE_UPLOAD_PATH || "uploads";
@@ -155,6 +165,51 @@ router.get(
         } else {
             req.log.warn({
                 msg: "Forbidden user attempted to get a user's files",
+                requesting_uuid: requesting_uuid,
+            });
+            // If the user is not authorized, provide a status error
+            res.status(StatusCodes.FORBIDDEN).json(FORBIDDEN_ERROR);
+        }
+    },
+);
+
+/**
+ * Get all files for a specific resource type. This is a protected route, and a
+ * `requesting_uuid` header is required to call it. The user must have the
+ * {@link API_SCOPE.GET_ALL_FILES} scope. This route will return a list of files
+ * uploaded to either users, workshops, areas, or machines, or a 403 error if the
+ * user is not authorized to view the files.
+ */
+router.get(
+    /\/by\/type\/(user|workshop|area|machine)/,
+    async (req: Request, res: FilesResponse) => {
+        const requesting_uuid = req.user?.uuid as string;
+
+        const resource_type = req.params[0] as FILE_RESOURCE_TYPE;
+
+        // If no requesting user uuid is provided, the call is not authorized
+        if (!requesting_uuid) {
+            req.log.warn(
+                `No requesting_uuid was provided while getting all ${resource_type} files`,
+            );
+            res.status(StatusCodes.UNAUTHORIZED).json(UNAUTHORIZED_ERROR);
+            return;
+        }
+
+        req.log.debug({
+            msg: `Getting files of type ${resource_type}.`,
+            requesting_uuid: requesting_uuid,
+        });
+
+        // Request is valid only if the requesting user can get all files
+        if (await verifyRequest(requesting_uuid, API_SCOPE.GET_ALL_FILES)) {
+            // If authorized, get the user's file information
+            const resource_files = await getFilesByType(resource_type);
+            req.log.debug(`Returned all ${resource_type} files.`);
+            res.status(StatusCodes.OK).json(resource_files);
+        } else {
+            req.log.warn({
+                msg: `Forbidden user attempted to get all ${resource_type} files.`,
                 requesting_uuid: requesting_uuid,
             });
             // If the user is not authorized, provide a status error
@@ -329,8 +384,68 @@ router.get(
 );
 
 /**
- * Creates a new file for a specific user by college id.
- * This is a public route.
+ * Adds an existing file to a resource, and vice versa.
+ * This is a protected route, and the user must have the
+ * the proper UPDATE scope for the resource.
+ */
+router.patch(
+    /\/([^/]+)\/add\/(workshop|area|machine)/,
+    async (
+        req: AddResourceRequest,
+        res: AddResourceResponse,
+    ) => {
+        const requesting_uuid: string = req.user?.uuid as string;
+        // Get the resource type and UUID from the URL
+        const file_uuid = req.params[0];
+        const resource_type = req.params[1] as FILE_RESOURCE_TYPE;
+        const resource_uuids = req.body.resource_uuids;
+
+        // Check that the user is authorized to create a file
+        if (
+            await verifyRequest(
+                requesting_uuid,
+                resource_type == FILE_RESOURCE_TYPE.WORKSHOP &&
+                    API_SCOPE.UPDATE_WORKSHOP,
+                resource_type == FILE_RESOURCE_TYPE.AREA &&
+                    API_SCOPE.UPDATE_AREA,
+                resource_type == FILE_RESOURCE_TYPE.MACHINE &&
+                    API_SCOPE.UPDATE_MACHINE,
+            )
+        ) {
+            const [newFile, newResources] = await addResourcesToFile(file_uuid, resource_uuids);
+            if (!newFile) {
+                req.log.warn(`File not found by uuid ${file_uuid} while adding resource.`);
+                res.status(StatusCodes.NOT_FOUND).json({
+                    error: `No file found with uuid \`${file_uuid}\`.`,
+                });
+                return;
+            }
+            req.log.debug({
+                msg: `Added ${resource_uuids.length} resources to file ${file_uuid}`,
+                resource_uuids
+            });
+            res.status(StatusCodes.OK).json({
+                file: newFile,
+                resource: newResources?.[0]
+            });
+        } else {
+            req.log.warn({
+                msg: "Forbidden user attempted to delete a file",
+                requesting_uuid: requesting_uuid,
+            });
+            // If the user is not authorized, provide a status error
+            res.status(StatusCodes.FORBIDDEN).json(FORBIDDEN_ERROR);
+        }
+    },
+);
+
+/**
+ * Creates a new file for a specific user by college id. This is a protected
+ * route, and a `requesting_uuid` header is required to call it. The user must
+ * have the {@link API_SCOPE.CREATE_FILE} scope or the {@link API_SCOPE.CREATE_OWN_FILE}
+ * scope if the user is creating a file for themselves. Must be a POST request
+ * from a form element with the file input named "file" that is a multipart
+ * form data request.
  */
 router.post(
     "/for/user/id/:college_id",
@@ -940,7 +1055,7 @@ router.delete(
  */
 router.delete(
     /\/by\/(workshop|area|machine)\/([^/]+)\/([^/]+)/,
-    async (req: Request, res: SuccessfulResponse) => {
+    async (req: Request, res: FileResponse) => {
         const headers = req.headers as VerifyRequestHeader;
         const requesting_uuid: string = req.user?.uuid as string;
         // Get the resource type and UUID from the URL
@@ -1020,7 +1135,9 @@ router.delete(
                                             req.log.debug(
                                                 "Deleted file successfully.",
                                             );
-                                            res.status(StatusCodes.OK).json({});
+                                            res.status(StatusCodes.OK).json(
+                                                updated_file,
+                                            );
                                         } else {
                                             res.status(
                                                 StatusCodes.INTERNAL_SERVER_ERROR,
@@ -1046,7 +1163,7 @@ router.delete(
                         req.log.debug(
                             "Removed resource from file successfully.",
                         );
-                        res.status(StatusCodes.OK).json({});
+                        res.status(StatusCodes.OK).json(updated_file);
                     }
                 })
                 .catch((err: Error) => {

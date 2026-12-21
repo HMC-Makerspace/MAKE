@@ -375,22 +375,22 @@ export default function WorkshopEditModal({
                 className="flex flex-col justify-center align-center"
                 size="2xl"
                 classNames={{
-                    base: "max-h-[90dvh]",
                     header: "shrink-0",
                     body: "overflow-y-auto",
                     footer: "shrink-0",
                 }}
+                scrollBehavior="inside"
             >
-                <ModalContent>
-                    <ModalHeader>
-                        <h1 className="sm:text-2xl font-bold">
-                            {batchEdit
-                                ? "Batch Create Workshop"
-                                : "Create/Edit Workshop"}
-                        </h1>
-                    </ModalHeader>
-                    <ModalBody>
-                        <Form onSubmit={onSubmit}>
+                <Form onSubmit={onSubmit}>
+                    <ModalContent>
+                        <ModalHeader>
+                            <h1 className="sm:text-2xl font-bold">
+                                {batchEdit
+                                    ? "Batch Create Workshop"
+                                    : "Create/Edit Workshop"}
+                            </h1>
+                        </ModalHeader>
+                        <ModalBody>
                             <div className="flex flex-col w-full gap-2">
                                 {batchEdit ? null : (
                                     <div className="flex flex-row gap-4 ">
@@ -825,27 +825,26 @@ export default function WorkshopEditModal({
                                     />
                                 </AccordionItem>
                             </Accordion>
-                            <div className="flex flex-row gap-2 justify-between w-full pt-4">
-                                <Button
-                                    color="primary"
-                                    isDisabled={!hasEdits}
-                                    type="submit"
-                                >
-                                    Submit
-                                </Button>
-                                <Button
-                                    color="danger"
-                                    onPress={() => {
-                                        onOpenChange(true);
-                                    }}
-                                >
-                                    Cancel
-                                </Button>
-                            </div>
-                        </Form>
-                    </ModalBody>
-                    <ModalFooter className="flex flex-row justify-between items-center"></ModalFooter>
-                </ModalContent>
+                        </ModalBody>
+                        <ModalFooter className="flex flex-row justify-between items-center">
+                            <Button
+                                color="primary"
+                                isDisabled={!hasEdits}
+                                type="submit"
+                            >
+                                Submit
+                            </Button>
+                            <Button
+                                color="danger"
+                                onPress={() => {
+                                    onOpenChange(true);
+                                }}
+                            >
+                                Cancel
+                            </Button>
+                        </ModalFooter>
+                    </ModalContent>
+                </Form>
             </Modal>
             <WorkshopImagesModal
                 key={`${workshop.uuid}-images`}

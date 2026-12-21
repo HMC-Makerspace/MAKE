@@ -11,17 +11,90 @@ import {
     TrashIcon,
     ClockIcon,
 } from "@heroicons/react/24/solid";
-import { Card, CardFooter, Button, Image, Tooltip } from "@heroui/react";
+import {
+    Card,
+    CardFooter,
+    Button,
+    Image,
+    Tooltip,
+    Skeleton,
+} from "@heroui/react";
 import { UseMutationResult } from "@tanstack/react-query";
 import clsx from "clsx";
 import { FILE_RESOURCE_TYPE, FileUUID, TFile } from "../../../../common/file";
 import { UUID } from "../../../../common/global.ts";
 import { relativeTimestampToString } from "../../../utils";
+import { CheckCircleIcon } from "@heroicons/react/24/outline";
+import { motion } from "motion/react";
+
+// Get icon per extension, or a default icon.
+function iconForExtension(extension: string) {
+    switch (extension.toLowerCase()) {
+        case "docx":
+        case "doc":
+        case "pdf":
+        case "txt":
+            return <DocumentTextIcon key={extension} className="size-24" />;
+        case "stl":
+        case "3mf":
+        case "obj":
+        case "step":
+        case "stp":
+        case "f3d":
+            return <CubeTransparentIcon key={extension} className="size-24" />;
+        case "xlsx":
+        case "xls":
+        case "csv":
+        case "tsv":
+            return <DocumentChartBarIcon key={extension} className="size-24" />;
+        case "zip":
+        case "gz":
+        case "7z":
+        case "dmg":
+        case "pkg":
+            return <ArchiveBoxIcon key={extension} className="size-24" />;
+        case "dng":
+        case "heic":
+        case "raw":
+        case "heif":
+            return <PhotoIcon key={extension} className="size-24" />;
+        case "mov":
+        case "mp4":
+        case "avi":
+        case "mkv":
+            return <FilmIcon key={extension} className="size-24" />;
+        case "mp3":
+        case "wav":
+        case "flac":
+        case "aac":
+            return <MusicalNoteIcon key={extension} className="size-24" />;
+        case "apng":
+        case "png":
+        case "avif":
+        case "gif":
+        case "jpg":
+        case "jpeg":
+        case "jfif":
+        case "pjpeg":
+        case "pjp":
+        case "jxl":
+        case "svg":
+        case "webp":
+        case "bmp":
+        case "tif":
+        case "tiff":
+            return null; // No icon shown for images
+    }
+    return <DocumentIcon key={extension} className="size-24" />;
+}
 
 export default function FileCard({
     file,
     resource_type,
     resource_uuid,
+    nativeImg,
+    onSelect,
+    isSelected,
     deleteMutation,
     disableDeletion = false,
     showFooter = false,
@@ -29,7 +102,10 @@ export default function FileCard({
     file: TFile;
     resource_type: FILE_RESOURCE_TYPE;
     resource_uuid: UUID | UUID[];
-    deleteMutation: UseMutationResult<
+    nativeImg?: boolean;
+    onSelect?: (file: TFile) => void;
+    isSelected?: boolean;
+    deleteMutation?: UseMutationResult<
         {},
         Error,
         {
@@ -41,93 +117,79 @@ export default function FileCard({
     disableDeletion?: boolean;
     showFooter?: boolean;
 }) {
+    const extension = file.name.split(".").at(-1)?.toLowerCase();
+    const icon = iconForExtension(extension || "");
     return (
-        <Card
-            id={`Card-${file.uuid}`}
-            key={file.uuid}
-            isFooterBlurred
-            className="border-none aspect-square relative"
-            radius="lg"
-        >
-            <Image
-                id={`Image-${file.uuid}`}
-                alt={file.name}
-                className="object-cover h-full"
-                classNames={{
-                    wrapper:
-                        "absolute size-full aspect-square flex justify-center",
+        <div className="relative">
+            <Card
+                id={`Card-${file.uuid}`}
+                key={file.uuid}
+                isFooterBlurred
+                as={onSelect ? motion.div : undefined}
+                className={clsx(
+                    "border-none aspect-square relative",
+                    onSelect && "cursor-pointer",
+                )}
+                radius="lg"
+                onTap={onSelect ? () => onSelect(file) : undefined}
+                whileTap={{
+                    scale: 0.97,
+                    transition: {
+                        ease: "easeOut",
+                        duration: 0.01,
+                    },
                 }}
-                src={`/api/v3/file/download/${file.uuid}`}
-                isBlurred
-            />
-            <div
-                id="file-extension-icon"
-                className="flex items-center size-full justify-center pb-8 transition-colors-opacity"
             >
-                {file.name.split(".").map((text, idx, arr) => {
-                    // Only return an icon based on the last file extension
-                    if (idx !== arr.length - 1) {
-                        return <></>;
-                    } else {
-                        switch (text.toLowerCase()) {
-                            case "docx":
-                            case "doc":
-                            case "pdf":
-                            case "txt":
-                                return <DocumentTextIcon className="size-24" />;
-                            case "stl":
-                            case "3mf":
-                            case "obj":
-                            case "step":
-                            case "stp":
-                            case "f3d":
-                                return (
-                                    <CubeTransparentIcon className="size-24" />
-                                );
-                            case "xlsx":
-                            case "xls":
-                            case "csv":
-                            case "tsv":
-                                return (
-                                    <DocumentChartBarIcon className="size-24" />
-                                );
-                            case "zip":
-                            case "gz":
-                            case "7z":
-                            case "dmg":
-                            case "pkg":
-                                return <ArchiveBoxIcon className="size-24" />;
-                            case "dng":
-                            case "heic":
-                            case "raw":
-                            case "heif":
-                                return <PhotoIcon className="size-24" />;
-                            case "mov":
-                            case "mp4":
-                            case "avi":
-                            case "mkv":
-                                return <FilmIcon className="size-24" />;
-                            case "mp3":
-                            case "wav":
-                            case "flac":
-                            case "aac":
-                                return <MusicalNoteIcon className="size-24" />;
-                            case "png":
-                            case "gif":
-                            case "jpg":
-                            case "jpeg":
-                            case "webp":
-                            case "svg":
-                                return <></>; // No icon shown for images
-                            case "abe":
-                                return (
-                                    <IdentificationIcon className="size-24" />
-                                );
-                        }
-                        return <DocumentIcon className="size-24" />;
-                    }
-                })}
-            </div>
+                {!icon ? (
+                    nativeImg ? (
+                        <div className={isSelected ? "opacity-disabled" : ""}>
+                            <Skeleton className="absolute size-full flex"></Skeleton>
+                            <img
+                                alt={file.name}
+                                src={`/api/v3/file/download/${file.uuid}`}
+                                className={clsx(
+                                    "absolute object-cover size-full",
+                                )}
+                                loading="lazy"
+                            />
+                        </div>
+                    ) : (
+                        <Image
+                            alt={file.name}
+                            className={clsx(
+                                "object-cover h-full",
+                                isSelected && "opacity-disabled",
+                            )}
+                            classNames={{
+                                wrapper:
+                                    "absolute size-full aspect-square flex justify-center",
+                            }}
+                            src={`/api/v3/file/download/${file.uuid}`}
+                            isBlurred
+                        />
+                    )
+                ) : (
+                    <div
+                        className={clsx(
+                            "flex items-center size-full",
+                            "justify-center transition-colors-opacity",
+                            showFooter && "pb-8",
+                        )}
+                    >
+                        {icon}
+                    </div>
+                )}
+            </Card>
+
+            {isSelected && (
+                <div className="absolute top-2 right-2">
+                    <CheckCircleIcon
+                        className={clsx("size-5 text-success-300")}
+                        fill="hsl(var(--heroui-success-300) / 0.4)"
+                    />
+                </div>
+            )}
+
             {showFooter && (
                 <CardFooter
                     className={clsx(
@@ -166,23 +228,25 @@ export default function FileCard({
                     </a>
                 </CardFooter>
             )}
-            <Button
-                isIconOnly
-                size="sm"
-                variant="flat"
-                color="danger"
-                className="absolute top-2 right-2 z-20 text-white"
-                onPress={() =>
-                    deleteMutation.mutate({
-                        file_uuid: file.uuid,
-                        resource_type: resource_type,
-                        resource_uuid: resource_uuid
-                    })
-                }
-                isDisabled={disableDeletion || deleteMutation.isPending}
-            >
-                <TrashIcon className="size-5" />
-            </Button>
+            {deleteMutation && (
+                <Button
+                    isIconOnly
+                    size="sm"
+                    variant="flat"
+                    color="danger"
+                    className="absolute top-2 right-2 z-20 text-white"
+                    onPress={() =>
+                        deleteMutation.mutate({
+                            file_uuid: file.uuid,
+                            resource_type: resource_type,
+                            resource_uuid: resource_uuid,
+                        })
+                    }
+                    isDisabled={disableDeletion || deleteMutation.isPending}
+                >
+                    <TrashIcon className="size-5" />
+                </Button>
+            )}
             {file.timestamp_expires && (
                 <Tooltip
                     content={`Expires in ${
@@ -214,6 +278,6 @@ export default function FileCard({
                     </Button>
                 </Tooltip>
             )}
-        </Card>
+        </div>
     );
 }
