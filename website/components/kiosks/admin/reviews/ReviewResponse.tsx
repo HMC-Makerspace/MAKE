@@ -47,7 +47,7 @@ export function ReviewResponse({
             },
         },
         {
-            hotkey: "Shift+`",
+            hotkey: "~",
             callback: () => {
                 const l = rubric.items.length;
                 setRubricIndex((((selectedRubricIndex - 1) % l) + l) % l);

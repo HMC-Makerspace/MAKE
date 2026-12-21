@@ -104,7 +104,7 @@ const { copyEnv } = await prompt.get([
 ]);
 
 if (copyEnv === "y") {
-    if (await fs.exists(".env")) {
+    if (await fs.open(".env")) {
         console.log(
             colors.yellow(
                 "WARN: .env file already exists, will not overwrite.",

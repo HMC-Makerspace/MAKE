@@ -9,7 +9,8 @@ const connectDB = async (logger?: Logger) => {
 
         return conn;
     } catch (error) {
-        if (logger) logger.error("Error connecting to MongDB", error);
+        if (logger)
+            logger.error({ msg: "Error connecting to MongDB", err: error });
         process.exit(1);
     }
 };

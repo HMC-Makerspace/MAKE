@@ -72,6 +72,7 @@ export default function InventoryAuditModal({
                                         label="Audit Time"
                                         isDisabled
                                         name="audit_time"
+                                        // @ts-ignore its the same type
                                         value={timestampToZonedDateTime(
                                             Date.now() / 1000,
                                         )}
